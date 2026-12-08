@@ -1,3 +1,4 @@
+import { setupLocalWager } from './local-wager.js';
 import { Chess } from './vendor/chess.js';
 import { setupBoardLink } from './board-link.js';
 import { recordGame } from './profile.js';
@@ -25,6 +26,11 @@ export function setupChess(room) {
   let ended = false;
   let link;
   const network = () => mode.value === 'lan';
+  const wager = setupLocalWager('chess', {
+    eligible: () => !network(), sides: () => [['w', 'Белые'], ['b', 'Чёрные']],
+    start: () => { replay([]); render(); },
+    goal: 'Победа выбранной стороны даёт двойную ставку. При ничьей ставка возвращается.',
+  });
   const cells = Array.from({ length: 64 }, (_, index) => {
     const row = Math.floor(index / 8);
     const column = index % 8;
@@ -59,7 +65,9 @@ export function setupChess(room) {
     ended = true;
     const result = engine.isDraw() ? 'draw' : network() &&
       (engine.turn() === 'w') === link.isHost() ? 'loss' : 'win';
-    void recordGame({ game: 'chess', result, id: network() ? link.roundId() : undefined });
+    const stake = network() ? link.settle(result) : wager.finish((target) =>
+      engine.isDraw() ? 'draw' : engine.turn() !== target ? 'win' : 'loss');
+    void recordGame({ game: 'chess', result, id: network() ? link.roundId() : undefined, ...stake });
   }
 
   function commit(move) {
@@ -94,7 +102,7 @@ export function setupChess(room) {
       : engine.isStalemate() ? 'Пат. Ничья.' : engine.isDraw() ? 'Ничья.'
       : (network() && !link.connected() ? 'Подключите соперника.' : 'Ходят ' + side(turn) + (engine.isCheck() ? '. Шах.' : '.'));
     byId('chess-lan').hidden = !network() || link.connected();
-    again.disabled = network() && (!link.connected() || link.nextRequested());
+    again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
     again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
     for (const { cell, square } of cells) {
       const piece = engine.get(square);
@@ -114,12 +122,14 @@ export function setupChess(room) {
     render();
   });
   mode.addEventListener('change', () => {
-    if (!network()) replay([]);
+    wager.forfeit();
+    wager.render();
+    replay([]);
     link.mode(network());
   });
   again.addEventListener('click', () => {
     if (network()) link.newGame();
-    else { replay([]); render(); }
+    else { wager.forfeit(); replay([]); render(); }
   });
   render();
 }

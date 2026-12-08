@@ -24,7 +24,6 @@
       <button id="install" class="button subtle" hidden>Установить</button>
     </div>
   </header>
-  <div id="test-banner" hidden>Тестовая песочница · <a href="#profile">Настройки</a></div>
   <main>
     <section id="home" data-page>
       <div class="hero">
@@ -175,7 +174,7 @@
           </div>
           <p id="roulette-link" hidden><a href="#room">Подключить соперника в комнате</a></p>
           <form id="bet-form">
-            <div class="bet-fields"><label>Ставка<input id="bet-amount" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
+            <div class="bet-fields"><label>Ставка<input id="bet-amount" type="number" inputmode="numeric" min="1" step="1" value="100" required></label><div id="kazik-stake-shortcuts"></div>
             <label id="bet-kind-wrap" hidden>Тип ставки<select id="bet-kind"></select></label>
             <label id="guess-wrap" hidden>Прогноз<select id="bet-guess"></select></label></div>
             <fieldset id="dice-picks" hidden><legend>Грани кубика</legend><div class="dice-picks"></div></fieldset>
@@ -300,7 +299,7 @@
           <p>Песочница использует отдельный баланс и отдельную историю.</p>
           <div id="test-profile-controls"></div>
           <form id="test-add-coins" class="test-form">
-            <label>Тестовые монеты<input id="test-coins" type="number" min="1" max="1000000" step="1" value="1000" required></label>
+            <label>Тестовые монеты<input id="test-coins" type="number" min="1" step="1" value="1000" required></label>
             <button type="submit" class="button primary">Начислить</button>
             <button type="submit" class="button outline" value="debit">Списать</button>
           </form>
@@ -350,6 +349,37 @@
     <p id="game-diagnostic" role="status"></p>
     <div id="test-game-controls"></div>
   </details>
+  <template id="local-wager-template">
+    <details class="panel game-wager">
+      <summary>Играть на монеты</summary>
+      <p class="hint wager-goal"></p>
+      <form class="wager-form">
+        <label class="wager-amount">Ставка<input name="amount" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
+        <label hidden>За кого ставка<select name="side"></select></label>
+        <button type="submit" class="button primary">Начать со ставкой</button>
+      </form>
+      <p class="hint wager-funds"></p>
+      <p class="wager-status" role="status"></p>
+      <button type="button" class="button outline wager-retry" hidden>Повторить расчёт</button>
+    </details>
+  </template>
+  <template id="net-wager-template">
+    <details class="panel game-wager">
+      <summary>Ставка на партию</summary>
+      <form class="wager-form">
+        <label class="wager-amount">Ставка каждого<input name="amount" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
+        <button type="submit" class="button primary">Предложить ставку</button>
+      </form>
+      <div class="actions">
+        <button type="button" class="button primary wager-accept" hidden>Принять ставку</button>
+        <button type="button" class="button outline wager-decline" hidden>Играть без ставки</button>
+        <button type="button" class="button outline wager-withdraw" hidden>Отозвать предложение</button>
+        <button type="button" class="button outline wager-retry" hidden>Повторить расчёт</button>
+      </div>
+      <p class="hint wager-funds"></p>
+      <p class="wager-status" role="status"></p>
+    </details>
+  </template>
   <template id="room-admin-template">
     <section class="panel room-admin" aria-label="Управляемая комната" hidden>
       <h2>Управляемая комната</h2>
@@ -359,7 +389,7 @@
         <summary>Управление</summary>
         <form id="room-coins-form" class="test-form">
           <label>Баланс<select id="room-coins-target"><option value="self">Мой</option><option value="guest">Участника</option></select></label>
-          <label>Монеты<input id="room-coins-amount" type="number" min="1" max="1000000" step="1" value="100" required></label>
+          <label>Монеты<input id="room-coins-amount" type="number" min="1" step="1" value="100" required></label>
           <button type="submit" class="button primary" value="credit">Начислить</button>
           <button type="submit" class="button outline" value="debit">Списать</button>
           <button type="button" class="button outline" id="room-coins-retry" hidden>Повторить отправку</button>

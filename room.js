@@ -1,3 +1,4 @@
+import { setupNetworkWager } from './net-wager.js';
 import { derivePassword, makePassword } from './credentials.js';
 import { testMode } from './test-state.js';
 import { recordGame } from './profile.js';
@@ -22,7 +23,9 @@ export function setupRoom() {
   let auth = null;
   let online = false;
   let busy = false;
+  let peerWagers = false;
   let revealedFleet = null;
+  let battleWager;
   let fleetRequested = false;
   const messageListeners = new Map();
   const connectionListeners = new Set();
@@ -32,7 +35,7 @@ export function setupRoom() {
   const removalChecks = [];
 
   function connection() {
-    return { connected: online && channel?.readyState === 'open', id: room?.id, identity, starter: room?.starter, opponent: room?.opponent, managed: room?.managed === true, moderating: Boolean(removal) };
+    return { connected: online && channel?.readyState === 'open', id: room?.id, identity, starter: room?.starter, opponent: room?.opponent, wagers: peerWagers, managed: room?.managed === true, moderating: Boolean(removal) };
   }
 
   function notifyConnection() {
@@ -60,6 +63,7 @@ export function setupRoom() {
     peer = undefined;
     channel = undefined;
     auth = null;
+    peerWagers = false;
     revealedFleet = null;
     fleetRequested = false;
     online = false;
@@ -144,7 +148,7 @@ export function setupRoom() {
   function sendHello() {
     send({
       type: 'hello', id: identity, starter: room.starter,
-      ready: room.game.ready, rematch: room.game.rematch, management: room.managed === true ? 1 : undefined,
+      ready: room.game.ready, rematch: room.game.rematch, wagers: 1, management: room.managed === true ? 1 : undefined,
     });
   }
 
@@ -301,6 +305,7 @@ export function setupRoom() {
     room.opponent = message.id;
     room.starter ||= message.starter || message.id;
     online = true;
+    peerWagers = message.wagers === 1;
     clearTimeout(timeout);
     timeout = undefined;
     if (message.round === room.game.round) {
@@ -336,14 +341,14 @@ export function setupRoom() {
       if (previous.cell === message.cell) send({ type: 'result', ...previous, sequence: message.sequence });
       return;
     }
-    if (!game.ready || !game.otherReady || game.winner || message.sequence !== game.incoming.length ||
+    if (!battleWager?.allow() || !game.ready || !game.otherReady || game.winner || message.sequence !== game.incoming.length ||
         myTurn(game) || game.incoming.some(({ cell }) => cell === message.cell)) return;
     const hit = game.fleet.includes(message.cell);
     const shot = { cell: message.cell, hit, end: hit && hits(game.incoming) + 1 === FLEET_SIZE };
     game.incoming.push(shot);
     if (shot.end) {
       game.winner = room.opponent;
-      void recordGame({ game: 'battle', result: 'loss', id: room.id + ':battle:' + game.round });
+      void recordGame({ game: 'battle', result: 'loss', id: room.id + ':battle:' + game.round, ...battleWager?.finish('loss') });
     }
     persist();
     send({ type: 'result', ...shot, sequence: message.sequence });
@@ -357,7 +362,7 @@ export function setupRoom() {
     game.pending = null;
     if (message.end) {
       game.winner = identity;
-      void recordGame({ game: 'battle', result: 'win', id: room.id + ':battle:' + game.round });
+      void recordGame({ game: 'battle', result: 'win', id: room.id + ':battle:' + game.round, ...battleWager?.finish('win') });
     }
     persist();
   }
@@ -505,7 +510,7 @@ export function setupRoom() {
 
   function fire(cell) {
     const game = room.game;
-    if (!online || !myTurn(game) || game.pending !== null ||
+    if (!online || !battleWager?.allow() || !myTurn(game) || game.pending !== null ||
         game.outgoing.some((shot) => shot.cell === cell)) return;
     game.pending = cell;
     persist();
@@ -547,6 +552,7 @@ export function setupRoom() {
   }
 
   function renderBattle() {
+    battleWager?.render();
     const game = room?.game;
     byId('battle').hidden = !game || !room.opponent;
     if (byId('battle').hidden) return;
@@ -561,10 +567,10 @@ export function setupRoom() {
     byId('ready').hidden = game.ready;
     byId('ready').disabled = !online;
     byId('rematch').hidden = !game.winner;
-    byId('rematch').disabled = !online || game.rematch;
+    byId('rematch').disabled = !online || game.rematch || battleWager?.blocking();
     byId('rematch').textContent = game.rematch ? 'Ждём соперника' : 'Сыграть ещё';
     renderGrid(ownCells, game.incoming, game.fleet, false);
-    renderGrid(targetCells, game.outgoing, revealedFleet ?? [], online && myTurn(game) && game.pending === null);
+    renderGrid(targetCells, game.outgoing, revealedFleet ?? [], online && battleWager?.allow() && myTurn(game) && game.pending === null);
   }
 
   function inspectInvitation() {
@@ -664,7 +670,7 @@ export function setupRoom() {
     renderBattle();
   });
   byId('rematch').addEventListener('click', () => {
-    if (!online) return;
+    if (!online || battleWager?.blocking()) return;
     room.game.rematch = true;
     persist();
     send({ type: 'rematch' });
@@ -676,7 +682,7 @@ export function setupRoom() {
   else if (!window.RTCPeerConnection) say('Этот браузер не поддерживает прямое подключение.');
   else if (room) say('Сохранённая комната доступна на этом устройстве.');
   render();
-  return {
+  const api = {
     connection,
     requestFleet() {
       if (!connection().connected || !room.managed || room.starter !== identity || !room.game.otherReady) return false;
@@ -693,4 +699,10 @@ export function setupRoom() {
       return connection().connected && send({ type: 'room-data', topic, payload });
     },
   };
+  battleWager = setupNetworkWager(api, 'battle', () => ({
+    round: room?.game.round,
+    started: Boolean(room?.game.outgoing.length || room?.game.incoming.length || room?.game.pending != null),
+    visible: Boolean(room?.opponent),
+  }), renderBattle);
+  return api;
 }

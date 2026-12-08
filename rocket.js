@@ -154,7 +154,7 @@ export function setupRocket({ say, changed, ended }) {
 
   async function start(amount, crash = randomCrash()) {
     const id = 'flight:' + crypto.randomUUID();
-    await reserve(id, amount);
+    await reserve(id, amount, undefined, amount * 100);
     flight = { id, amount, crash, start: performance.now(), duration: 4.2 * Math.log(crash), cash: null, payment: null, finishing: false };
     draw(0, 1, 'flying');
     say('Ракетка в полёте.');

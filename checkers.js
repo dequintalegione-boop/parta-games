@@ -1,3 +1,4 @@
+import { setupLocalWager } from './local-wager.js';
 import { setupBoardLink } from './board-link.js';
 import { testMode } from './test-state.js';
 import { setDiagnostic } from './diagnostics.js';
@@ -12,6 +13,11 @@ export function setupCheckers(room) {
   const mode = document.getElementById('checkers-mode');
   const again = document.getElementById('new-checkers');
   const network = () => mode.value === 'lan';
+  const wager = setupLocalWager('checkers', {
+    eligible: () => !network(), sides: () => [['white', 'Белые'], ['black', 'Чёрные']],
+    start: () => { reset(); render(); },
+    goal: 'Победа выбранной стороны даёт двойную ставку. При ничьей ставка возвращается.',
+  });
   const field = document.getElementById('checkers-field');
   const status = document.getElementById('checkers-status');
   const cells = Array.from({ length: 64 }, (_, index) => {
@@ -102,7 +108,9 @@ export function setupCheckers(room) {
   function finish() {
     if (result && !ended) {
       ended = true;
-      void recordGame({ game: 'checkers', result, id: network() ? link.roundId() : undefined });
+      const stake = network() ? link.settle(result) : wager.finish((target) =>
+        result === 'draw' ? 'draw' : player !== target ? 'win' : 'loss');
+      void recordGame({ game: 'checkers', result, id: network() ? link.roundId() : undefined, ...stake });
     }
   }
 
@@ -160,7 +168,7 @@ export function setupCheckers(room) {
     status.textContent = over || (network() && !link.connected() ? 'Подключите соперника.' : chain ? 'Продолжите взятие.' : (player === 'white' ? 'Ход белых.' : 'Ход чёрных.') +
       (moves.some(({ jumped }) => jumped >= 0) ? ' Взятие обязательно.' : ''));
     document.getElementById('checkers-lan').hidden = !network() || link.connected();
-    again.disabled = network() && (!link.connected() || link.nextRequested());
+    again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
     again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
     cells.forEach((cell, index) => {
       const piece = board[index];
@@ -200,12 +208,14 @@ export function setupCheckers(room) {
   reset();
   link = setupBoardLink(room, 'checkers', { replay, update: render });
   mode.addEventListener('change', () => {
-    if (!network()) reset();
+    wager.forfeit();
+    wager.render();
+    reset();
     link.mode(network());
   });
   again.addEventListener('click', () => {
     if (network()) link.newGame();
-    else { reset(); render(); }
+    else { wager.forfeit(); reset(); render(); }
   });
   render();
 }

@@ -66,7 +66,6 @@ export function setupSettings() {
 
   if (!testMode) return;
   document.body.dataset.testMode = '';
-  byId('test-banner').hidden = false;
   byId('test-settings').hidden = false;
   if (location.hash === '#profile') byId('profile-settings').open = true;
   byId('test-disable').addEventListener('click', () => {

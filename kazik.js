@@ -1,3 +1,4 @@
+import { stakeControls } from './stake-controls.js';
 import { symbols, symbolIndex, validWeights } from './slot-symbols.js';
 import { testMode, testOptions } from './test-state.js';
 import { balance, coins, discardRound, playStake, reserve, settle } from './wallet.js';
@@ -72,6 +73,8 @@ function pickSymbol() {
 export function setupKazik(room) {
   const form = byId('bet-form');
   const stake = byId('bet-amount');
+  const shortcuts = stakeControls(stake, availableBalance);
+  byId('kazik-stake-shortcuts').append(shortcuts);
   const guess = byId('bet-guess');
   const kind = byId('bet-kind');
   const dicePicks = byId('dice-picks');
@@ -154,6 +157,7 @@ export function setupKazik(room) {
     submit.textContent = outcome ? 'Следующий раунд' : 'Поставить';
     submit.disabled = busy || !connected || waiting || next;
     stake.disabled = waiting || Boolean(outcome);
+    shortcuts.disabled = stake.disabled;
     guess.disabled = stake.disabled;
     kind.disabled = stake.disabled;
     dicePicks.disabled = stake.disabled;
@@ -184,6 +188,7 @@ export function setupKazik(room) {
     dicePicks.disabled = false;
     stake.disabled = (game === 'durak' && Boolean(cardBet)) || (game === 'rocket' && rocket.active);
     submit.disabled = busy || (game === 'durak' && Boolean(cardBet));
+    shortcuts.disabled = stake.disabled || submit.disabled;
     submit.hidden = rocket.active;
     submit.textContent = settings.action;
     cashOut.hidden = !rocket.canCash;
@@ -345,7 +350,7 @@ export function setupKazik(room) {
       }
       else if (game === 'durak') {
         const id = 'durak:' + crypto.randomUUID();
-        await reserve(id, amount);
+        await reserve(id, amount, undefined, amount * 2);
         cardBet = { id, amount };
         say('Выберите карту для хода или возьмите карты со стола.');
         durak.begin(takePrepared('durak'));
@@ -368,11 +373,16 @@ export function setupKazik(room) {
     item.textContent = name + ' — ×' + payout;
     return item;
   }));
+  function availableBalance() {
+    const current = room.connection();
+    return balance(lan() && current.managed ? current.id : undefined);
+  }
+
   function renderBalance() {
     const current = room.connection();
     const managed = lan() && current.managed;
     byId('balance-label').textContent = managed ? 'Монеты комнаты' : 'Игровой баланс';
-    byId('coin-balance').textContent = coins.format(balance(managed ? current.id : undefined));
+    byId('coin-balance').textContent = coins.format(availableBalance());
   }
   room.onConnection(renderBalance);
   window.addEventListener('storage', renderBalance);

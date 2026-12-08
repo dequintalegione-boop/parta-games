@@ -1,3 +1,4 @@
+import { setupLocalWager } from './local-wager.js';
 import { testMode } from './test-state.js';
 import { setDiagnostic } from './diagnostics.js';
 import { recordGame } from './profile.js';
@@ -25,6 +26,9 @@ export function setupMines() {
   const flagButton = document.getElementById('flag');
   let mines, opened, flags, result, flagMode, started;
   let best = read('mines-best');
+  const wager = setupLocalWager('mines', {
+    start: reset, goal: 'Откройте все безопасные клетки, чтобы получить двойную ставку.',
+  });
   const cells = Array.from({ length: TOTAL }, (_, index) => {
     const cell = document.createElement('button');
     cell.type = 'button';
@@ -70,7 +74,7 @@ export function setupMines() {
       if (!mines) place(index);
       if (mines.has(index)) {
         result = 'Мина! Попробуйте ещё раз.';
-        void recordGame({ game: 'mines', result: 'loss' });
+        void recordGame({ game: 'mines', result: 'loss', ...wager.finish('loss') });
       } else {
         const queue = [index];
         while (queue.length) {
@@ -82,7 +86,7 @@ export function setupMines() {
         if (opened.size === TOTAL - MINES) {
           const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
           result = 'Поле открыто! Время: ' + seconds + ' с.';
-          void recordGame({ game: 'mines', result: 'win', detail: seconds });
+          void recordGame({ game: 'mines', result: 'win', detail: seconds, ...wager.finish('win') });
           if (!best || seconds < best) {
             best = seconds;
             save('mines-best', best);
@@ -119,6 +123,6 @@ export function setupMines() {
   }
 
   flagButton.addEventListener('click', () => { flagMode = !flagMode; render(); });
-  document.getElementById('new-mines').addEventListener('click', reset);
+  document.getElementById('new-mines').addEventListener('click', () => { wager.forfeit(); reset(); });
   reset();
 }

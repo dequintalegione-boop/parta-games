@@ -1,3 +1,4 @@
+import { setupLocalWager } from './local-wager.js';
 import { recordGame } from './profile.js';
 import { testMode } from './test-state.js';
 import { setDiagnostic } from './diagnostics.js';
@@ -17,7 +18,12 @@ export function setupBilliards() {
   const angle = byId('billiards-angle');
   const power = byId('billiards-power');
   const hit = byId('billiards-hit');
-  let balls, cue, player, scores, running, potted, scratch, end, frame, lastTime, remainder;
+  let balls, cue, player, scores, running, potted, scratch, end, frame, lastTime, remainder, shots;
+  const wager = setupLocalWager('billiards', {
+    start: reset,
+    sides: () => mode.value === 'local' ? [[0, 'Игрок 1'], [1, 'Игрок 2']] : [],
+    goal: 'В тренировке забейте все шары за 15 ударов. Вдвоём ставка идёт на выбранного игрока. При ничьей ставка возвращается.',
+  });
 
   function ball(x, y, color, number) {
     return { x, y, vx: 0, vy: 0, color, number, gone: false };
@@ -32,6 +38,7 @@ export function setupBilliards() {
     })];
     player = 0;
     scores = [0, 0];
+    shots = 0;
     running = false;
     end = false;
     angle.value = 0;
@@ -95,8 +102,12 @@ export function setupBilliards() {
     scores[player] += potted;
     if (balls.slice(1).every(({ gone }) => gone)) {
       end = true;
-      void recordGame({ game: 'billiards', result: mode.value === 'solo' ? 'end' : scores[0] === scores[1] ? 'draw' : 'win' });
+      const result = mode.value === 'solo' ? 'end' : scores[0] === scores[1] ? 'draw' : 'win';
+      const stake = wager.finish((target) => result === 'end' ? (shots <= 15 ? 'win' : 'loss') : result === 'draw'
+        ? 'draw' : Number(target) === (scores[0] > scores[1] ? 0 : 1) ? 'win' : 'loss');
+      void recordGame({ game: 'billiards', result, ...stake });
     } else if (mode.value === 'local' && (!potted || scratch)) player = 1 - player;
+    if (!end && mode.value === 'solo' && shots === 15) wager.finish('loss');
     if (scratch) {
       cue.gone = false;
       cue.vx = cue.vy = 0;
@@ -184,14 +195,15 @@ export function setupBilliards() {
   canvas.addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') aim(event); });
   canvas.addEventListener('pointerdown', aim);
   angle.addEventListener('input', paint);
-  mode.addEventListener('change', reset);
-  byId('new-billiards').addEventListener('click', reset);
+  mode.addEventListener('change', () => { wager.forfeit(); wager.render(); reset(); });
+  byId('new-billiards').addEventListener('click', () => { wager.forfeit(); reset(); });
   hit.addEventListener('click', () => {
     if (running || end) return;
     const speed = Number(power.value) * 14;
     cue.vx = Math.cos(direction()) * speed;
     cue.vy = Math.sin(direction()) * speed;
     running = true;
+    shots++;
     potted = 0;
     scratch = false;
     remainder = 0;

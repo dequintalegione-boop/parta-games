@@ -1,3 +1,4 @@
+import { setupLocalWager } from './local-wager.js';
 import { testMode } from './test-state.js';
 import { setDiagnostic } from './diagnostics.js';
 import { recordGame } from './profile.js';
@@ -30,6 +31,9 @@ export function setupTetris() {
   let timer;
   let state = 'idle';
   let best = read('tetris-best') ?? 0;
+  const wager = setupLocalWager('tetris', {
+    start: begin, goal: 'Соберите хотя бы 5 линий за партию, чтобы получить двойную ставку.',
+  });
 
   function highScore() {
     if (points <= best) return;
@@ -56,7 +60,7 @@ export function setupTetris() {
     piece = { shape, x: Math.floor((WIDTH - shape[0].length) / 2), y: 0 };
     if (!valid(shape, piece.x, piece.y)) {
       state = 'over';
-      void recordGame({ game: 'tetris', result: 'end', detail: points });
+      void recordGame({ game: 'tetris', result: 'end', detail: points, ...wager.finish(lines >= 5 ? 'win' : 'loss') });
       piece = null;
       highScore();
     }
@@ -169,7 +173,7 @@ export function setupTetris() {
     draw();
   }
 
-  start.addEventListener('click', () => {
+  function begin() {
     state = 'running';
     start.textContent = 'Новая игра';
     canvas.focus();
@@ -177,7 +181,8 @@ export function setupTetris() {
     spawn();
     draw();
     schedule();
-  });
+  }
+  start.addEventListener('click', () => { wager.forfeit(); begin(); });
   for (const button of document.querySelectorAll('[data-tetris]')) {
     button.addEventListener('click', () => action(button.dataset.tetris));
   }

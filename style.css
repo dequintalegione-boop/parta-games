@@ -252,8 +252,6 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 .profile-history li span[data-result=win] { color: #276047; }
 .profile-history li span[data-result=loss] { color: #8a483b; }
 .profile-history time { grid-column: 2; text-align: end; }
-#test-banner { background: #e8ddb9; color: #46371b; padding: 8px; text-align: center; font-size: .86rem; }
-#test-banner a { text-decoration: underline; }
 #profile-settings summary { cursor: pointer; font-weight: 750; margin-bottom: 12px; }
 #game-version { display: inline-block; font-size: .82rem; color: var(--muted); user-select: none; }
 #test-settings > * { margin-bottom: 12px; }
@@ -295,3 +293,14 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 #room-admin-status, #room-admin-event { font-size: .88rem; color: var(--green); }
 #room-slot-weights { flex-basis: 100%; border: 1px solid var(--line); border-radius: 8px; }
 #room-slot-inputs input { width: 68px; }
+.stake-shortcuts { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 0; border: 0; min-width: 0; }
+.stake-shortcuts .button { min-height: 38px; padding: 5px 8px; }
+.kazik-controls .stake-shortcuts .button { color: #f3ead4; background: transparent; border-color: #9eac9d; }
+.kazik-controls .stake-shortcuts .button:hover:not(:disabled) { background: #52705d; }
+.game-wager summary { color: var(--green); cursor: pointer; font-weight: 750; }
+.game-wager .wager-goal { margin-top: 9px; }
+.wager-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-block: 9px; }
+.wager-form label { display: grid; gap: 4px; font-size: .86rem; }
+.wager-form input, .wager-form select { min-height: 39px; max-width: 100%; padding: 5px 8px; border: 1px solid #b7c8b9; border-radius: 8px; background: #fbfcf8; color: var(--ink); }
+.wager-form input { width: 120px; }
+.wager-status { color: var(--green); margin-block: 6px; font-size: .9rem; }

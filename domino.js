@@ -1,3 +1,4 @@
+import { setupLocalWager } from './local-wager.js';
 import { randomInt } from './chance.js';
 import { recordGame } from './profile.js';
 import { setDiagnostic } from './diagnostics.js';
@@ -26,6 +27,11 @@ export function setupDomino() {
   const pass = byId('domino-pass');
   const placement = byId('domino-placement');
   let stock, hands, chain, turn, passed, visible, selected, outcome, scores, nextRound;
+  const wager = setupLocalWager('domino', {
+    start: () => start(!nextRound),
+    sides: () => Array.from({ length: Number(count.value) }, (_, index) => [index, 'Игрок ' + (index + 1)]),
+    goal: 'Победа выбранного игрока даёт двойную ставку. При ничьей ставка возвращается.',
+  });
 
   function start(resetScores) {
     const players = Number(count.value);
@@ -83,13 +89,13 @@ export function setupDomino() {
     const winners = blocked ? points.flatMap((sum, index) => sum === least ? [index] : []) : [turn];
     if (winners.length > 1) {
       outcome = 'Рыба. Ничья.';
-      void recordGame({ game: 'domino', result: 'draw' });
+      void recordGame({ game: 'domino', result: 'draw', ...wager.finish('draw') });
     } else {
       const winning = winners[0];
       const award = points.reduce((sum, value) => sum + value, 0) - points[winning];
       scores[winning] += award;
       outcome = (blocked ? 'Рыба. ' : '') + 'Победил игрок ' + (winning + 1) + '. Очки за раунд: ' + award + '.';
-      void recordGame({ game: 'domino', result: 'win' });
+      void recordGame({ game: 'domino', result: 'win', ...wager.finish((target) => Number(target) === winning ? 'win' : 'loss') });
     }
     selected = null;
     visible = false;
@@ -130,8 +136,8 @@ export function setupDomino() {
       (index + 1) + ' — ' + items.map(label).join(', ')).join(' · ') + '. Базар: ' + stock.map(label).join(', '));
   }
 
-  count.addEventListener('change', () => start(true));
-  byId('new-domino').addEventListener('click', () => start(!nextRound));
+  count.addEventListener('change', () => { wager.forfeit(); wager.render(); start(true); });
+  byId('new-domino').addEventListener('click', () => { wager.forfeit(); start(!nextRound); });
   reveal.addEventListener('click', () => { visible = true; render(); });
   draw.addEventListener('click', () => {
     if (!visible || options() || !stock.length) return;

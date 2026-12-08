@@ -1,3 +1,4 @@
+import { setupLocalWager } from './local-wager.js';
 import { setupBoardLink } from './board-link.js';
 import { testMode } from './test-state.js';
 import { setDiagnostic } from './diagnostics.js';
@@ -30,6 +31,12 @@ function setupTicTacToe(room) {
   let link;
   const again = byId('new-ttt');
   const network = () => mode.value === 'lan';
+  const wager = setupLocalWager('ttt', {
+    eligible: () => !network(),
+    sides: () => mode.value === 'local' ? [['×', 'Крестики'], ['○', 'Нолики']] : [],
+    start: () => { replay([]); render(); },
+    goal: 'Победа даёт двойную ставку. При ничьей ставка возвращается.',
+  });
 
   function score(turn, depth) {
     if (win(board, '○')) return 10 - depth;
@@ -82,7 +89,9 @@ function setupTicTacToe(room) {
       : board.every(Boolean) ? 'draw' : null;
     if (!result) return;
     ended = true;
-    void recordGame({ game: 'ttt', result, id: network() ? link.roundId() : undefined });
+    const stake = network() ? link.settle(result) : wager.finish((target) =>
+      !winner ? 'draw' : winner === (target || '×') ? 'win' : 'loss');
+    void recordGame({ game: 'ttt', result, id: network() ? link.roundId() : undefined, ...stake });
   }
 
   function replay(moves, validateOnly) {
@@ -119,7 +128,7 @@ function setupTicTacToe(room) {
     status.textContent = winX ? 'Крестики победили.' : winO ? 'Нолики победили.' : complete ? 'Ничья.' :
       (network() && !link.connected() ? 'Подключите соперника.' : 'Ход: ' + mark);
     byId('ttt-lan').hidden = !network() || link.connected();
-    again.disabled = network() && (!link.connected() || link.nextRequested());
+    again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
     again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
     cells.forEach((cell, index) => {
       cell.textContent = board[index];
@@ -131,12 +140,14 @@ function setupTicTacToe(room) {
 
   link = setupBoardLink(room, 'ttt', { replay, update: render });
   mode.addEventListener('change', () => {
-    if (!network()) replay([]);
+    wager.forfeit();
+    wager.render();
+    replay([]);
     link.mode(network());
   });
   again.addEventListener('click', () => {
     if (network()) link.newGame();
-    else { replay([]); render(); }
+    else { wager.forfeit(); replay([]); render(); }
   });
   render();
 }
@@ -146,6 +157,9 @@ function setupFifteen() {
   const status = byId('fifteen-status');
   let tiles, empty, moves, reversePath;
   let solved = false;
+  const wager = setupLocalWager('fifteen', {
+    start: reset, goal: 'Соберите поле за 120 ходов или быстрее, чтобы получить двойную ставку.',
+  });
 
   function adjacent(index) {
     return [index % 4 ? index - 1 : -1, index % 4 < 3 ? index + 1 : -1, index - 4, index + 4]
@@ -171,8 +185,8 @@ function setupFifteen() {
     const best = read('fifteen-best');
     if (solved) {
       if (!best || moves < best) save('fifteen-best', moves);
-      void recordGame({ game: 'fifteen', result: 'win', detail: moves });
-    }
+      void recordGame({ game: 'fifteen', result: 'win', detail: moves, ...wager.finish('win') });
+    } else if (moves === 120) wager.finish('loss');
     render();
   }
 
@@ -208,7 +222,7 @@ function setupFifteen() {
     render();
   }
 
-  byId('new-fifteen').addEventListener('click', reset);
+  byId('new-fifteen').addEventListener('click', () => { wager.forfeit(); reset(); });
   reset();
 }
 
