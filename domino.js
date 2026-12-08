@@ -6,6 +6,9 @@ import { testMode } from './test-state.js';
 
 const byId = (id) => document.getElementById(id);
 const label = ([left, right]) => left + ' | ' + right;
+const PIPS = [
+  [], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9],
+];
 const total = (hand) => hand.reduce((sum, [a, b]) => sum + a + b, 0);
 
 function tiles() {
@@ -26,6 +29,9 @@ export function setupDomino() {
   const draw = byId('domino-draw');
   const pass = byId('domino-pass');
   const placement = byId('domino-placement');
+  const board = line.closest('.domino-table');
+  const edges = [...board.querySelectorAll('[data-domino-edge]')];
+  let drag;
   let stock, hands, chain, turn, passed, visible, selected, outcome, scores, nextRound;
   const wager = setupLocalWager('domino', {
     start: () => start(!nextRound),
@@ -66,7 +72,8 @@ export function setupDomino() {
   }
 
   function place(index, edge) {
-    if (!visible || outcome || !ends(hands[turn][index]).includes(edge)) return;
+    const candidate = hands[turn][index];
+    if (!visible || outcome || !candidate || !ends(candidate).includes(edge)) return;
     const tile = hands[turn].splice(index, 1)[0];
     if (edge === 'left') {
       chain.unshift(tile[1] === chain[0][0] ? tile : [...tile].reverse());
@@ -110,23 +117,85 @@ export function setupDomino() {
     item.setAttribute('aria-label', label(tile));
     for (const value of tile) {
       const face = document.createElement('span');
-      face.textContent = value;
+      face.className = 'domino-face';
+      face.setAttribute('aria-hidden', 'true');
+      for (const pip of PIPS[value]) {
+        const dot = document.createElement('i');
+        dot.style.gridArea = Math.ceil(pip / 3) + ' / ' + ((pip - 1) % 3 + 1);
+        face.append(dot);
+      }
       item.append(face);
     }
     return item;
   }
 
+  function dropAt(x, y, available) {
+    const target = document.elementFromPoint(x, y);
+    const edge = target?.closest('[data-domino-edge]')?.dataset.dominoEdge;
+    if (edge) return available.includes(edge) ? edge : null;
+    return target && board.contains(target) && available.length === 1 ? available[0] : null;
+  }
+
+  function clearDrag() {
+    drag?.ghost?.remove();
+    drag = null;
+    for (const edge of edges) edge.classList.remove('domino-fit', 'domino-target');
+  }
+
+  function bindTile(button, tile, index) {
+    let dragged = false;
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || drag) return;
+      dragged = false;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, available: ends(tile) };
+      button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener('pointermove', (event) => {
+      if (drag?.id !== event.pointerId) return;
+      const { clientX: x, clientY: y } = event;
+      if (!drag.ghost && Math.hypot(x - drag.x, y - drag.y) < 7) return;
+      if (!drag.ghost) {
+        dragged = true;
+        drag.ghost = piece(tile, 'span');
+        drag.ghost.classList.add('domino-ghost');
+        drag.ghost.setAttribute('aria-hidden', 'true');
+        document.body.append(drag.ghost);
+      }
+      drag.ghost.style.left = x + 'px';
+      drag.ghost.style.top = y + 'px';
+      const target = dropAt(x, y, drag.available);
+      for (const edge of edges) {
+        const name = edge.dataset.dominoEdge;
+        edge.classList.toggle('domino-fit', drag.available.includes(name));
+        edge.classList.toggle('domino-target', name === target);
+      }
+    });
+    button.addEventListener('pointerup', (event) => {
+      if (drag?.id !== event.pointerId) return;
+      const edge = drag.ghost && dropAt(event.clientX, event.clientY, drag.available);
+      clearDrag();
+      if (edge) place(index, edge);
+    });
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      button.addEventListener(type, (event) => { if (drag?.id === event.pointerId) clearDrag(); });
+    }
+    button.addEventListener('click', (event) => { if (!dragged || !event.detail) choose(index); });
+  }
+
   function render() {
+    clearDrag();
     byId('domino-status').textContent = outcome || 'Ход игрока ' + (turn + 1) + ' · Базар: ' + stock.length;
     byId('domino-score').textContent = scores.map((value, index) => (index + 1) + ': ' + value).join(' · ');
     byId('new-domino').textContent = nextRound ? 'Следующий раунд' : 'Новая игра';
     line.replaceChildren(...chain.map((tile) => piece(tile, 'span')));
+    if (!chain.length) line.textContent = 'Первая костяшка';
+    for (const edge of edges) edge.hidden = !chain.length;
     hand.hidden = !visible;
     hand.replaceChildren(...(visible ? hands[turn] : []).map((tile, index) => {
       const button = piece(tile, 'button');
       button.type = 'button';
       button.disabled = !ends(tile).length;
-      button.addEventListener('click', () => choose(index));
+      bindTile(button, tile, index);
       return button;
     }));
     reveal.hidden = visible || Boolean(outcome);

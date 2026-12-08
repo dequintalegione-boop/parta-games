@@ -6,6 +6,7 @@ import { setDiagnostic } from './diagnostics.js';
 const byId = (id) => document.getElementById(id);
 const RADIUS = 10;
 const BUMPER = 28;
+const STEP = 1 / 240;
 const COLORS = ['#e9ad52', '#619ccc', '#d67160', '#9575ac', '#d39562', '#75a68c', '#9d4e5e'];
 
 export function setupBilliards() {
@@ -18,6 +19,11 @@ export function setupBilliards() {
   const angle = byId('billiards-angle');
   const power = byId('billiards-power');
   const hit = byId('billiards-hit');
+  const lock = byId('billiards-lock');
+  const guide = byId('billiards-guide');
+  const powerLabel = byId('billiards-power-value');
+  let locked = false;
+  let aimFrame = 0;
   let balls, cue, player, scores, running, potted, scratch, end, frame, lastTime, remainder, shots;
   const wager = setupLocalWager('billiards', {
     start: reset,
@@ -31,6 +37,9 @@ export function setupBilliards() {
 
   function reset() {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(aimFrame);
+    aimFrame = 0;
+    locked = false;
     cue = ball(width * .24, height / 2, '#fff3d4', 0);
     balls = [cue, ...COLORS.map((color, index) => {
       const positions = [[0, 0], [1, -.5], [1, .5], [2, -1], [2, 0], [2, 1], [3, -.5]];
@@ -45,13 +54,12 @@ export function setupBilliards() {
     render();
   }
 
-  function updateBall(item, step) {
+  function updateBall(item, step, onPocket, onImpact) {
     item.x += item.vx * step;
     item.y += item.vy * step;
     if (pockets.some(({ x, y }) => Math.hypot(item.x - x, item.y - y) < 19)) {
       item.gone = true;
-      if (item === cue) scratch = true;
-      else potted++;
+      onPocket?.(item);
       return;
     }
     for (const [coordinate, velocity, limit] of [['x', 'vx', width], ['y', 'vy', height]]) {
@@ -60,6 +68,7 @@ export function setupBilliards() {
       if (item[coordinate] < near || item[coordinate] > far) {
         item[coordinate] = Math.min(far, Math.max(near, item[coordinate]));
         item[velocity] *= -.82;
+        onImpact?.(item);
       }
     }
     const drag = Math.pow(.976, step * 120);
@@ -87,18 +96,57 @@ export function setupBilliards() {
     a.vy -= impulse * uy;
     b.vx += impulse * ux;
     b.vy += impulse * uy;
+    return true;
   }
 
-  function update(step) {
-    const live = balls.filter(({ gone }) => !gone);
-    for (const item of live) updateBall(item, step);
-    live.forEach((a, index) => {
-      if (!a.gone) for (const b of live.slice(index + 1)) if (!b.gone) collide(a, b);
-    });
+  function advance(items, step, onPocket, onImpact) {
+    for (const item of items) if (!item.gone) updateBall(item, step, onPocket, onImpact);
+    for (const [index, item] of items.entries()) {
+      if (item.gone) continue;
+      for (let other = index + 1; other < items.length; other++) {
+        const otherBall = items[other];
+        if (!otherBall.gone && collide(item, otherBall)) {
+          onImpact?.(item);
+          onImpact?.(otherBall);
+        }
+      }
+    }
+  }
+
+  function moving(items) { return items.some((item) => !item.gone && (item.vx || item.vy)); }
+
+  function hitVelocity(item) {
+    const speed = Number(power.value) * 14;
+    item.vx = Math.cos(direction()) * speed;
+    item.vy = Math.sin(direction()) * speed;
+  }
+
+  function trajectory() {
+    const copies = balls.map((item) => ({ ...item }));
+    hitVelocity(copies[0]);
+    const paths = copies.map(({ x, y }) => [[x, y]]);
+    const impacts = [];
+    function markImpact(item) {
+      const point = [item.x, item.y];
+      paths[item.number].push(point);
+      if (item === copies[0] && impacts.every(([x, y]) => Math.hypot(x - item.x, y - item.y) > 5)) {
+        impacts.push(point);
+      }
+    }
+    for (let frame = 0; frame < 1100 && moving(copies); frame++) {
+      advance(copies, STEP, markImpact, markImpact);
+      if (frame % 8 === 0) copies.forEach(({ x, y }, index) => {
+        const last = paths[index].at(-1);
+        if (Math.hypot(last[0] - x, last[1] - y) > 1) paths[index].push([x, y]);
+      });
+    }
+    copies.forEach(({ x, y }, index) => paths[index].push([x, y]));
+    return { paths, impacts };
   }
 
   function finishShot() {
     running = false;
+    locked = false;
     scores[player] += potted;
     if (balls.slice(1).every(({ gone }) => gone)) {
       end = true;
@@ -126,12 +174,15 @@ export function setupBilliards() {
     if (!running) return;
     remainder += Math.min(.035, (now - lastTime) / 1000);
     lastTime = now;
-    while (remainder >= 1 / 240) {
-      update(1 / 240);
-      remainder -= 1 / 240;
+    while (remainder >= STEP) {
+      advance(balls, STEP, (item) => {
+        if (item === cue) scratch = true;
+        else potted++;
+      });
+      remainder -= STEP;
     }
     paint();
-    if (balls.some((item) => !item.gone && (item.vx || item.vy))) frame = requestAnimationFrame(tick);
+    if (moving(balls)) frame = requestAnimationFrame(tick);
     else finishShot();
   }
 
@@ -149,13 +200,32 @@ export function setupBilliards() {
       ctx.fill();
     }
     if (!running && !end) {
-      ctx.strokeStyle = '#e9e5cf';
-      ctx.setLineDash([6, 8]);
-      ctx.beginPath();
-      ctx.moveTo(cue.x, cue.y);
-      ctx.lineTo(cue.x + Math.cos(direction()) * 75, cue.y + Math.sin(direction()) * 75);
-      ctx.stroke();
+      const { paths, impacts } = guide.checked ? trajectory() : { impacts: [], paths: [[[cue.x, cue.y],
+        [cue.x + Math.cos(direction()) * 75, cue.y + Math.sin(direction()) * 75]]] };
+      for (const [index, path] of paths.entries()) {
+        if (path.length < 2 || balls[index].gone || (index && path.length === 2)) continue;
+        ctx.strokeStyle = index ? balls[index].color : locked ? '#ffde8c' : '#f7f1cf';
+        ctx.lineWidth = index ? 1.25 : 2;
+        ctx.setLineDash(index ? [3, 5] : [7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(...path[0]);
+        for (const point of path.slice(1)) ctx.lineTo(...point);
+        ctx.stroke();
+        if (guide.checked && !index) {
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.beginPath();
+          ctx.arc(...path.at(-1), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.setLineDash([]);
+      ctx.strokeStyle = '#fff3d4';
+      ctx.lineWidth = 1.5;
+      for (const point of impacts) {
+        ctx.beginPath();
+        ctx.arc(...point, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     for (const item of balls) {
       if (item.gone) continue;
@@ -178,30 +248,60 @@ export function setupBilliards() {
       : 'Победил игрок ' + (scores[0] > scores[1] ? '1.' : '2.')) : running ? 'Шары в движении.'
       : mode.value === 'solo' ? 'Тренировка.' : 'Ход игрока ' + (player + 1) + '.';
     byId('billiards-status').textContent = prefix + ' · ' + (mode.value === 'solo' ? 'Забито ' + scores[0] : scores.join(' : '));
-    hit.disabled = running || end;
+    hit.disabled = lock.disabled = running || end;
+    lock.textContent = locked ? 'Изменить прицел' : 'Зафиксировать прицел';
+    lock.setAttribute('aria-pressed', locked);
+    powerLabel.value = power.value + '%';
     if (testMode) setDiagnostic('billiards', 'Шары на столе: ' + balls.filter(({ gone }) => !gone)
       .map(({ number, x, y }) => (number || 'биток') + ' (' + Math.round(x) + ', ' + Math.round(y) + ')').join(' · '));
   }
 
   function aim(event) {
-    if (running || end) return;
     const bounds = canvas.getBoundingClientRect();
     const x = (event.clientX - bounds.left) * width / bounds.width;
     const y = (event.clientY - bounds.top) * height / bounds.height;
+    if (Math.hypot(x - cue.x, y - cue.y) < 3) return;
     angle.value = Math.round((Math.atan2(y - cue.y, x - cue.x) * 180 / Math.PI + 360) % 360) % 360;
-    paint();
   }
 
-  canvas.addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') aim(event); });
-  canvas.addEventListener('pointerdown', aim);
-  angle.addEventListener('input', paint);
+  function schedulePaint() {
+    if (!aimFrame) aimFrame = requestAnimationFrame(() => { aimFrame = 0; paint(); });
+  }
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (!running && !end && !locked && event.pointerType === 'mouse') {
+      aim(event);
+      schedulePaint();
+    }
+  });
+  canvas.addEventListener('pointerdown', (event) => {
+    if (running || end || event.button !== 0) return;
+    canvas.focus({ preventScroll: true });
+    if (!locked) aim(event);
+    locked = !locked;
+    render();
+  });
+  canvas.addEventListener('wheel', (event) => {
+    if (running || end || event.deltaY === 0) return;
+    event.preventDefault();
+    power.value = Math.max(Number(power.min), Math.min(Number(power.max),
+      Number(power.value) + (event.deltaY < 0 ? 5 : -5)));
+    powerLabel.value = power.value + '%';
+    schedulePaint();
+  }, { passive: false });
+  canvas.addEventListener('keydown', (event) => {
+    if (event.key === ' ' && !hit.disabled) { event.preventDefault(); hit.click(); }
+  });
+
+  angle.addEventListener('input', schedulePaint);
+  power.addEventListener('input', () => { powerLabel.value = power.value + '%'; schedulePaint(); });
+  guide.addEventListener('change', schedulePaint);
+  lock.addEventListener('click', () => { locked = !locked; render(); });
   mode.addEventListener('change', () => { wager.forfeit(); wager.render(); reset(); });
   byId('new-billiards').addEventListener('click', () => { wager.forfeit(); reset(); });
   hit.addEventListener('click', () => {
     if (running || end) return;
-    const speed = Number(power.value) * 14;
-    cue.vx = Math.cos(direction()) * speed;
-    cue.vy = Math.sin(direction()) * speed;
+    hitVelocity(cue);
     running = true;
     shots++;
     potted = 0;

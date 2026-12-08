@@ -1,7 +1,7 @@
 import { testMode } from './test-state.js';
 
 function storageKey(key) {
-  return (testMode && key !== 'test-password' ? 'parta:test:' : 'parta:') + key;
+  return (testMode && key !== 'test-password' && key !== 'theme' ? 'parta:test:' : 'parta:') + key;
 }
 
 export function read(key) {

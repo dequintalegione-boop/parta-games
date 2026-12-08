@@ -5,19 +5,22 @@ const HEIGHT = 460;
 const LEFT = 97;
 const RADIUS = 13;
 const GATE_WIDTH = 46;
-const GAP = 151;
 const FIRST_GATE = 315;
 
-const gapCenter = (gate, time) => gate.center + (gate.moving ? Math.sin(time * 2 + gate.phase) * 23 : 0);
+const gapCenter = (gate, time) => gate.center + (gate.moving ? Math.sin(time * gate.frequency + gate.phase) * gate.swing : 0);
 
 function makeGate(x, index) {
+  const stage = Math.floor(index / 4);
+  const gap = Math.max(100, 151 - stage * 10);
   const center = 141 + Math.random() * 178;
-  return { x, center, moving: index % 3 === 2, phase: Math.random() * 7, passed: false };
+  const moving = index % 3 === 2 || (stage >= 2 && index % 2 === 0);
+  return { x, center, gap, moving, frequency: 2 + Math.min(stage, 5) * .22,
+    swing: 23 + Math.min(stage, 6) * 3, phase: Math.random() * 7, passed: false };
 }
 
 function create() {
   return {
-    y: HEIGHT / 2, velocity: -172, time: 0, index: 3, score: 0,
+    y: HEIGHT / 2, velocity: -172, time: 0, index: 3, score: 0, passed: 0, level: 1,
     gates: [makeGate(FIRST_GATE, 0), makeGate(FIRST_GATE + 210, 1), makeGate(FIRST_GATE + 420, 2)],
   };
 }
@@ -29,16 +32,17 @@ function step(game, input, dt) {
   game.y += game.velocity * dt;
   if (game.y < RADIUS || game.y > HEIGHT - RADIUS) return false;
 
-  const speed = 132 + Math.min(game.score, 32) * 2;
+  const speed = 132 + Math.min(game.passed, 28) * 3;
   for (const gate of game.gates) {
     gate.x -= speed * dt;
     if (gate.x < LEFT + RADIUS && gate.x + GATE_WIDTH > LEFT - RADIUS) {
       const center = gapCenter(gate, game.time);
-      if (game.y - RADIUS < center - GAP / 2 || game.y + RADIUS > center + GAP / 2) return false;
+      if (game.y - RADIUS < center - gate.gap / 2 || game.y + RADIUS > center + gate.gap / 2) return false;
     }
     if (!gate.passed && gate.x + GATE_WIDTH < LEFT - RADIUS) {
       gate.passed = true;
       game.score += gate.moving ? 2 : 1;
+      game.level = 1 + Math.floor(++game.passed / 4);
     }
   }
   if (game.gates[0].x + GATE_WIDTH < 0) {
@@ -50,8 +54,10 @@ function step(game, input, dt) {
 
 function paint(ctx, game) {
   const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  sky.addColorStop(0, '#192944');
-  sky.addColorStop(1, '#3a5870');
+  const palettes = [['#172844', '#3a5870'], ['#26254d', '#655575'], ['#321f46', '#805a65']];
+  const [night, haze] = palettes[Math.min(game.level - 1, palettes.length - 1)];
+  sky.addColorStop(0, night);
+  sky.addColorStop(1, haze);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   for (let i = 0; i < 36; i++) {
@@ -74,7 +80,7 @@ function paint(ctx, game) {
   for (const gate of game.gates) {
     const center = gapCenter(gate, game.time);
     const color = gate.moving ? '#e2a56d' : '#8db7a5';
-    for (const [y, length, tip] of [[0, center - GAP / 2, -1], [center + GAP / 2, HEIGHT - center - GAP / 2, 1]]) {
+    for (const [y, length, tip] of [[0, center - gate.gap / 2, -1], [center + gate.gap / 2, HEIGHT - center - gate.gap / 2, 1]]) {
       const end = tip === -1 ? y + length : y;
       ctx.fillStyle = color;
       ctx.beginPath();

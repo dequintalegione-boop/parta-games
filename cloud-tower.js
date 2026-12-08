@@ -6,7 +6,11 @@ const RADIUS = 13;
 const FLOOR = 454;
 
 function platform(x, y, index) {
-  return { x, y, width: index % 4 === 3 ? 73 : 96, index, breeze: index % 4 === 3, spring: index % 6 === 5 };
+  const spring = index % 6 === 5;
+  const fragile = index >= 7 && index % 5 === 2;
+  const breeze = !spring && !fragile && index % 4 === 3;
+  const width = index ? (breeze || fragile ? 76 : 88 + (index * 17) % 23) : 96;
+  return { x, y, width, index, breeze, spring, fragile, brokenAt: 0 };
 }
 
 function platformX(item, time) {
@@ -16,7 +20,8 @@ function platformX(item, time) {
 function extend(game) {
   const next = game.platforms.at(-1);
   const index = next.index + 1;
-  const offset = (index % 2 ? 1 : -1) * (65 + Math.random() * 66);
+  const heading = next.x < 130 || (next.x < 290 && (index % 6 === 1 || index % 6 === 2 || index % 6 === 4)) ? 1 : -1;
+  const offset = heading * (54 + Math.random() * 66);
   const x = Math.max(64, Math.min(WIDTH - 64, next.x + offset));
   game.platforms.push(platform(x, next.y - 78 - Math.random() * 19, index));
 }
@@ -24,7 +29,7 @@ function extend(game) {
 function create() {
   const game = {
     x: WIDTH / 2, y: FLOOR - RADIUS, velocityX: 0, velocityY: -485, time: 0,
-    top: 0, bestY: FLOOR, score: 0, platforms: [platform(WIDTH / 2, FLOOR, 0)],
+    top: 0, bestY: FLOOR, score: 0, level: 1, platforms: [platform(WIDTH / 2, FLOOR, 0)],
   };
   while (game.platforms.at(-1).y > -120) extend(game);
   return game;
@@ -46,16 +51,18 @@ function step(game, input, dt) {
   if (game.velocityY > 0) {
     const landing = game.platforms.find((item) => {
       const distance = Math.abs(game.x - platformX(item, game.time));
-      return previous + RADIUS <= item.y && game.y + RADIUS >= item.y && distance < item.width / 2 + RADIUS * .65;
+      return !item.brokenAt && previous + RADIUS <= item.y && game.y + RADIUS >= item.y && distance < item.width / 2 + RADIUS * .65;
     });
     if (landing) {
       game.y = landing.y - RADIUS;
       game.velocityY = landing.spring ? -610 : -485;
+      if (landing.fragile) landing.brokenAt = game.time;
     }
   }
 
   game.bestY = Math.min(game.bestY, game.y + RADIUS);
   game.score = Math.floor((FLOOR - game.bestY) / 10);
+  game.level = 1 + Math.floor(game.score / 55);
   game.top = Math.min(game.top, game.y - HEIGHT * .41);
   if (game.y - game.top > HEIGHT + RADIUS) return false;
   while (game.platforms.at(-1).y > game.top - 120) extend(game);
@@ -65,8 +72,10 @@ function step(game, input, dt) {
 
 function paint(ctx, game) {
   const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  sky.addColorStop(0, '#dbe6f5');
-  sky.addColorStop(1, '#f4e7d2');
+  const zones = [['#dbe6f5', '#f4e7d2'], ['#91acc6', '#efd8bf'], ['#343962', '#9d8eaf']];
+  const [high, low] = zones[Math.min(game.level - 1, zones.length - 1)];
+  sky.addColorStop(0, high);
+  sky.addColorStop(1, low);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
@@ -89,17 +98,29 @@ function paint(ctx, game) {
 
   for (const item of game.platforms) {
     const x = platformX(item, game.time) - item.width / 2;
-    const y = item.y - game.top;
-    ctx.fillStyle = item.spring ? '#ba6f51' : item.breeze ? '#747aab' : '#578574';
+    const elapsed = item.brokenAt ? game.time - item.brokenAt : 0;
+    if (elapsed > .5) continue;
+    const y = item.y - game.top + elapsed * elapsed * 170;
+    ctx.globalAlpha = 1 - elapsed * 2;
+    ctx.fillStyle = item.spring ? '#ba6f51' : item.breeze ? '#747aab' : item.fragile ? '#9a7658' : '#578574';
     block(x, y, item.width, 12, 6);
     ctx.fillStyle = '#ffffff64';
     ctx.fillRect(x + 10, y + 3, item.width - 20, 1);
+    if (item.fragile) {
+      ctx.strokeStyle = '#4d3830';
+      ctx.beginPath();
+      ctx.moveTo(x + item.width * .52, y + 1);
+      ctx.lineTo(x + item.width * .47, y + 6);
+      ctx.lineTo(x + item.width * .56, y + 11);
+      ctx.stroke();
+    }
     if (item.spring) {
       ctx.fillStyle = '#9b5140';
       ctx.fillRect(x + item.width / 2 - 8, y - 5, 16, 5);
     }
   }
 
+  ctx.globalAlpha = 1;
   const y = game.y - game.top;
   ctx.fillStyle = '#3a5562';
   block(game.x - RADIUS, y - 14, RADIUS * 2, 25, 7);

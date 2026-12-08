@@ -34,7 +34,7 @@ export function setupArcade(id, { create, step, paint, scoreLabel, goal, target,
 
   function draw() {
     paint(ctx, game);
-    const line = scoreLabel + ': ' + game.score + ' · Рекорд: ' + Math.max(best, game.score);
+    const line = scoreLabel + ': ' + game.score + ' · Рекорд: ' + Math.max(best, game.score) + (game.level ? ' · Уровень ' + game.level : '');
     if (score.textContent !== line) score.textContent = line;
   }
 

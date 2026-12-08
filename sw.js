@@ -1,13 +1,14 @@
-const CACHE = 'parta-static-v11';
+const CACHE = 'parta-static-v14';
 const HOME = new URL('./index.html', self.location).href;
 const FILES = [
-  './index.html', './style.css', './app.js', './arcade.js', './moon-flight.js', './cloud-tower.js', './storage.js', './mines.js', './lan.js',
-  './credentials.js', './stake-controls.js', './local-wager.js', './net-wager.js', './room-admin.js', './room-transfer.js', './slot-symbols.js', './cards.js', './durak-lan.js', './snake.js', './color-match.js', './casino-cards.js', './sectors.js', './diagnostics.js', './board-link.js', './chess-game.js',
+  './index.html', './style.css', './app.js', './arcade.js', './moon-flight.js', './cloud-tower.js', './tank-arena.js', './storage.js', './mines.js', './lan.js',
+  './credentials.js', './stake-controls.js', './local-wager.js', './net-wager.js', './room-admin.js', './room-transfer.js', './slot-symbols.js', './cards.js', './durak-lan.js', './snake.js', './casino-cards.js', './sectors.js', './diagnostics.js', './board-link.js', './chess-game.js',
   './vendor/chess.js', './domino.js', './billiards.js',
   './profile.js', './rocket.js', './settings.js', './test-state.js',
   './kazik.js', './durak.js', './wallet.js', './chance.js', './duel.js', './room-chat.js',
   './classic.js', './checkers.js', './tetris.js',
   './fleet.js', './room.js', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png',
+  ...['snake.webp', 'moon-flight.webp', 'cloud-tower.webp', 'tetris.webp', 'ttt.webp', 'fifteen.webp', 'checkers.webp', 'chess.webp', 'domino.webp', 'billiards.webp', 'tank-arena.webp'].map((name) => './assets/covers/' + name),
 ].map((path) => new URL(path, self.location).href);
 
 self.addEventListener('install', (event) => {

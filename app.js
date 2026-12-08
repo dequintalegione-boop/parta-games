@@ -2,7 +2,8 @@ import { setupMoonFlight } from './moon-flight.js';
 import { setupCloudTower } from './cloud-tower.js';
 import { setupRoomTransfer } from './room-transfer.js';
 import { setupSnake } from './snake.js';
-import { setupColorMatch } from './color-match.js';
+import { setupTankArena } from './tank-arena.js';
+import { read, save } from './storage.js';
 import { setupMines } from './mines.js';
 import { setupRoom } from './room.js';
 import { setupKazik } from './kazik.js';
@@ -80,9 +81,16 @@ setupBilliards();
 setupSnake();
 setupMoonFlight();
 setupCloudTower();
-setupColorMatch();
+setupTankArena();
 setupProfile();
 setupSettings();
+const theme = byId('app-theme');
+theme.value = read('theme') === 'dark' ? 'dark' : 'light';
+document.documentElement.dataset.theme = theme.value;
+theme.addEventListener('change', () => {
+  save('theme', theme.value);
+  document.documentElement.dataset.theme = theme.value;
+});
 window.addEventListener('hashchange', navigate);
 navigate();
 

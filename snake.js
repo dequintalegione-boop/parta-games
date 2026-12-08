@@ -25,20 +25,74 @@ export function setupSnake() {
   }
 
   function show() {
-    ctx.fillStyle = '#eaf2e4';
+    const grass = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    grass.addColorStop(0, '#dbeec4');
+    grass.addColorStop(1, '#a6cd9d');
+    ctx.fillStyle = grass;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (let index = 0; index < SIDE * SIDE; index++) {
-      if ((index + Math.floor(index / SIDE)) % 2) {
-        ctx.fillStyle = '#e1ecdc';
-        ctx.fillRect(index % SIDE * CELL, Math.floor(index / SIDE) * CELL, CELL, CELL);
+    for (let row = 0; row < SIDE; row++) {
+      for (let column = 0; column < SIDE; column++) {
+        const x = column * CELL;
+        const y = row * CELL;
+        if ((row + column) % 2) {
+          ctx.fillStyle = '#32644518';
+          ctx.fillRect(x, y, CELL, CELL);
+        }
+        if ((row * 13 + column * 7) % 17 < 3) {
+          ctx.strokeStyle = '#386c423c';
+          ctx.beginPath();
+          ctx.moveTo(x + 6, y + 15);
+          ctx.lineTo(x + 8, y + 10);
+          ctx.lineTo(x + 10, y + 15);
+          ctx.stroke();
+        }
       }
     }
-    function square(index, color) {
+    const position = (index) => [index % SIDE * CELL + CELL / 2, Math.floor(index / SIDE) * CELL + CELL / 2];
+    function dot(x, y, size, color) {
       ctx.fillStyle = color;
-      ctx.fillRect(index % SIDE * CELL + 1, Math.floor(index / SIDE) * CELL + 1, CELL - 2, CELL - 2);
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
     }
-    for (const [index, cell] of body.entries()) square(cell, index === 0 ? '#214f3a' : '#4e8466');
-    if (food >= 0) square(food, '#b75c56');
+    function trail(color, width, offset) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (const [index, cell] of body.entries()) {
+        const [x, y] = position(cell);
+        if (!index) ctx.moveTo(x, y + offset);
+        else ctx.lineTo(x, y + offset);
+      }
+      ctx.stroke();
+    }
+    trail('#1c4d324d', 19, 3);
+    trail('#245641', 19, 0);
+    trail('#469267', 15, -1);
+    trail('#7ab487', 5, -4);
+    if (food >= 0) {
+      const [x, y] = position(food);
+      dot(x, y + 4, 8, '#5e3a3344');
+      dot(x, y + 1, 8, '#b04451');
+      dot(x - 2, y - 2, 4, '#e47879');
+      dot(x - 3, y - 3, 1.6, '#ffd2ae');
+      ctx.fillStyle = '#376c3f';
+      ctx.beginPath();
+      ctx.ellipse(x + 3, y - 7, 5, 2.5, -.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const [headX, headY] = position(body[0]);
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate({ [MOVES.right]: 0, [MOVES.down]: Math.PI / 2, [MOVES.left]: Math.PI, [MOVES.up]: -Math.PI / 2 }[direction]);
+    dot(0, 0, 10.5, '#245641');
+    dot(1, 0, 8.5, '#57a476');
+    for (const y of [-4, 4]) {
+      dot(4, y, 2, '#fff3c9');
+      dot(4.7, y, 1, '#183a2c');
+    }
+    ctx.restore();
     const status = mode === 'paused' ? 'Пауза · ' : mode === 'over' ? 'Игра окончена · ' : '';
     message.textContent = status + 'Ягоды: ' + score + ' · Рекорд: ' + best;
     pause.disabled = mode !== 'running' && mode !== 'paused';
@@ -105,6 +159,23 @@ export function setupSnake() {
   start.addEventListener('click', () => { wager.forfeit(); begin(); });
   for (const button of page.querySelectorAll('[data-snake]')) {
     button.addEventListener('click', () => action(button.dataset.snake));
+  }
+  let swipe;
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse') return;
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (swipe?.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+    action(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, (event) => { if (swipe?.id === event.pointerId) swipe = null; });
   }
   window.addEventListener('keydown', (event) => {
     if (location.hash !== '#snake' || event.target.closest('input, select, textarea')) return;
