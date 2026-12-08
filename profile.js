@@ -6,6 +6,7 @@ const GAMES = {
   blackjack: 'Блэкджек', poker: 'Покер', sectors: 'Шесть секторов',
   'durak-net': 'Дурак · вдвоём',
   dice: 'Кубик', coin: 'Монетка', rocket: 'Ракетка', durak: 'Дурак',
+  'moon-flight': 'Лунный курьер', 'cloud-tower': 'Облачная вышка',
   snake: 'Змейка', 'color-match': 'Цветной ход',
   mines: 'Сапёр', battle: 'Морской бой', tetris: 'Тетрис',
   chess: 'Шахматы', domino: 'Домино', billiards: 'Бильярд',
@@ -81,7 +82,8 @@ function describe(game, detail) {
   if (game === 'rocket' && detail) {
     return 'Падение ' + formatMultiplier(detail[0]) + (detail[1] ? ' · Забрано на ' + formatMultiplier(detail[1]) : '');
   }
-  if (game === 'tetris' && detail !== null) return number.format(detail) + ' очков';
+  if ((game === 'tetris' || game === 'moon-flight') && detail !== null) return number.format(detail) + ' очков';
+  if (game === 'cloud-tower' && detail !== null) return number.format(detail) + ' м';
   if (game === 'mines' && detail !== null) return number.format(detail) + ' с';
   if (game === 'fifteen' && detail !== null) return number.format(detail) + ' ходов';
   if ((game === 'roulette' || game === 'duel' || game === 'dice') && detail !== null) return 'Выпало ' + detail;

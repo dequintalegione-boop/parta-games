@@ -1,3 +1,5 @@
+import { setupMoonFlight } from './moon-flight.js';
+import { setupCloudTower } from './cloud-tower.js';
 import { setupRoomTransfer } from './room-transfer.js';
 import { setupSnake } from './snake.js';
 import { setupColorMatch } from './color-match.js';
@@ -76,6 +78,8 @@ setupChess(room);
 setupDomino();
 setupBilliards();
 setupSnake();
+setupMoonFlight();
+setupCloudTower();
 setupColorMatch();
 setupProfile();
 setupSettings();

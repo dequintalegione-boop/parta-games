@@ -55,6 +55,8 @@
         </a>
         <a class="game-card compact-card" href="#snake"><span class="game-glyph blocks-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">Соло</p><h3>Змейка</h3></div></div></a>
         <a class="game-card compact-card" href="#color-match"><span class="game-glyph cross-glyph" aria-hidden="true">◆</span><div class="card-info"><div><p class="mode">Соло</p><h3>Цветной ход</h3></div></div></a>
+        <a class="game-card compact-card" href="#moon-flight"><span class="game-glyph lunar-glyph" aria-hidden="true">➤</span><div class="card-info"><div><p class="mode">Соло</p><h3>Лунный курьер</h3></div></div></a>
+        <a class="game-card compact-card" href="#cloud-tower"><span class="game-glyph cloud-glyph" aria-hidden="true">▲</span><div class="card-info"><div><p class="mode">Соло</p><h3>Облачная вышка</h3></div></div></a>
         <a class="game-card compact-card" href="#tetris"><span class="game-glyph blocks-glyph" aria-hidden="true">▦</span><div class="card-info"><div><p class="mode">Соло</p><h3>Тетрис</h3></div></div></a>
         <a class="game-card compact-card" href="#ttt"><span class="game-glyph cross-glyph" aria-hidden="true">×○</span><div class="card-info"><div><p class="mode">Соло · 2 игрока</p><h3>Крестики-нолики</h3></div></div></a>
         <a class="game-card compact-card" href="#fifteen"><span class="game-glyph fifteen-glyph" aria-hidden="true">15</span><div class="card-info"><div><p class="mode">Соло</p><h3>Пятнашки</h3></div></div></a>
@@ -350,6 +352,41 @@
         <button type="button" class="button outline" id="color-draw">Взять карту</button>
       </div>
     </section>
+    <section id="moon-flight" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Лунный курьер</h1>
+      <div class="panel arcade-panel">
+        <div class="game-toolbar">
+          <div><p class="arcade-score"></p><p class="hint arcade-status" role="status"></p></div>
+          <div class="actions">
+            <button type="button" class="button primary arcade-start">Начать</button>
+            <button type="button" class="button outline arcade-pause">Пауза</button>
+          </div>
+        </div>
+        <canvas tabindex="0" width="420" height="460" aria-label="Поле Лунного курьера"></canvas>
+        <div class="actions arcade-input">
+          <button type="button" class="button outline" data-arcade-action="lift">Подняться</button>
+        </div>
+        <p class="hint">Пробел, стрелка вверх или касание поднимают корабль. Пролёт через зелёные ворота даёт 1 очко, через движущиеся янтарные — 2.</p>
+      </div>
+    </section>
+    <section id="cloud-tower" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Облачная вышка</h1>
+      <div class="panel arcade-panel">
+        <div class="game-toolbar">
+          <div><p class="arcade-score"></p><p class="hint arcade-status" role="status"></p></div>
+          <div class="actions">
+            <button type="button" class="button primary arcade-start">Начать</button>
+            <button type="button" class="button outline arcade-pause">Пауза</button>
+          </div>
+        </div>
+        <canvas tabindex="0" width="420" height="510" aria-label="Поле Облачной вышки"></canvas>
+        <div class="actions arcade-input">
+          <button type="button" class="button outline" data-arcade-action="left">← Влево</button>
+          <button type="button" class="button outline" data-arcade-action="right">Вправо →</button>
+        </div>
+        <p class="hint">Робот прыгает сам. Удерживайте стрелку или край поля, чтобы направлять его. Фиолетовые платформы движутся, оранжевые подбрасывают выше.</p>
+      </div>
+    </section>
     <section id="profile" class="game-page" data-page hidden>
       <a class="back" href="#home">← К играм</a><h1>Профиль</h1>
       <div class="panel profile-panel">
@@ -390,7 +427,7 @@
           <div role="group" id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" role="button" tabindex="0">Версия игры 0.6.1</span>
+        <span id="game-version" role="button" tabindex="0">Версия игры 0.7</span>
       </details>
       <dialog id="test-dialog" class="panel" aria-labelledby="test-dialog-title">
         <h2 id="test-dialog-title">Тестовый режим</h2>
@@ -491,7 +528,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Версия 0.6.1</span></footer>
+  <footer><span>Парта</span><span>Версия 0.7</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

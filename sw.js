@@ -1,7 +1,7 @@
-const CACHE = 'parta-static-v10';
+const CACHE = 'parta-static-v11';
 const HOME = new URL('./index.html', self.location).href;
 const FILES = [
-  './index.html', './style.css', './app.js', './storage.js', './mines.js', './lan.js',
+  './index.html', './style.css', './app.js', './arcade.js', './moon-flight.js', './cloud-tower.js', './storage.js', './mines.js', './lan.js',
   './credentials.js', './stake-controls.js', './local-wager.js', './net-wager.js', './room-admin.js', './room-transfer.js', './slot-symbols.js', './cards.js', './durak-lan.js', './snake.js', './color-match.js', './casino-cards.js', './sectors.js', './diagnostics.js', './board-link.js', './chess-game.js',
   './vendor/chess.js', './domino.js', './billiards.js',
   './profile.js', './rocket.js', './settings.js', './test-state.js',

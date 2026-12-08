@@ -327,3 +327,8 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 .color-game-card[data-color="2"] { background: #f6e2d1; color: #753b25; }
 .color-game-card[data-color="3"] { background: #ebdcf0; color: #633b70; }
 .color-game-card:disabled { opacity: .48; }
+.lunar-glyph { color: #355977; background: #e0e9f1; }
+.cloud-glyph { color: #674d78; background: #ebe2ef; }
+.arcade-panel canvas { display: block; width: min(420px, 100%); height: auto; border-radius: 12px; touch-action: none; }
+.arcade-input { margin: 12px 0 8px; }
+.arcade-input button { touch-action: none; }
