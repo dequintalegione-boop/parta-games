@@ -6,6 +6,7 @@ import { setupClassic } from './classic.js';
 import { setupCheckers } from './checkers.js';
 import { setupTetris } from './tetris.js';
 import { setupProfile } from './profile.js';
+import { setupSettings } from './settings.js';
 
 const byId = (id) => document.getElementById(id);
 const pages = [...document.querySelectorAll('[data-page]')];
@@ -57,6 +58,7 @@ setupClassic();
 setupCheckers();
 setupTetris();
 setupProfile();
+setupSettings();
 window.addEventListener('hashchange', navigate);
 navigate();
 

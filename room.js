@@ -1,3 +1,4 @@
+import { testMode } from './test-state.js';
 import { recordGame } from './profile.js';
 import { collectCandidates, decodeSignal, encodeSignal } from './lan.js';
 import { CELLS, FLEET_SIZE, SIDE, newRound, randomFleet } from './fleet.js';
@@ -14,7 +15,7 @@ export function setupRoom() {
   const status = byId('room-status');
   const identity = read('player') ?? crypto.randomUUID();
   save('player', identity);
-  let room = read('room');
+  let room = testMode ? null : read('room');
   let peer, channel, exchange, timeout;
   let mode = '';
   let online = false;
@@ -22,9 +23,12 @@ export function setupRoom() {
   const messageListeners = new Map();
   const connectionListeners = new Set();
   let lastConnection = '';
+  let removal = null;
+  let removalTimer;
+  let removalAllowed = () => Promise.resolve(true);
 
   function connection() {
-    return { connected: online && channel?.readyState === 'open', id: room?.id, identity };
+    return { connected: online && channel?.readyState === 'open', id: room?.id, identity, moderating: Boolean(removal) };
   }
 
   function notifyConnection() {
@@ -45,6 +49,8 @@ export function setupRoom() {
 
   function closePeer() {
     clearTimeout(timeout);
+    clearTimeout(removalTimer);
+    removal = null;
     timeout = undefined;
     const previous = peer;
     peer = undefined;
@@ -55,6 +61,10 @@ export function setupRoom() {
 
   function disconnected(current, message) {
     if (peer !== current) return;
+    if (removal?.sent && room.starter === identity) {
+      finishRemoval(true);
+      return;
+    }
     closePeer();
     mode = '';
     busy = false;
@@ -128,7 +138,7 @@ export function setupRoom() {
   }
 
   async function invite(resume) {
-    if (busy || online) return;
+    if (testMode || busy || online) return;
     try {
       busy = true;
       output.value = '';
@@ -156,6 +166,7 @@ export function setupRoom() {
   }
 
   function showJoin() {
+    if (testMode) return;
     closePeer();
     mode = 'join';
     output.value = '';
@@ -167,7 +178,7 @@ export function setupRoom() {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (testMode || busy) return;
     const previousMode = mode;
     const previousRoom = room;
     busy = true;
@@ -292,6 +303,75 @@ export function setupRoom() {
     send({ type: 'round' });
   }
 
+  function resetRemoval(message) {
+    clearTimeout(removalTimer);
+    removal = null;
+    say(message);
+    render();
+  }
+
+  function beginRemoval(id) {
+    removal = { id, sent: false };
+    removalTimer = setTimeout(() => {
+      resetRemoval('Исключение не подтверждено. Проверьте связь и версии приложения.');
+    }, 6500);
+    render();
+  }
+
+  function finishRemoval(owner) {
+    closePeer();
+    room = owner ? makeRoom(crypto.randomUUID(), identity) : null;
+    persist();
+    mode = '';
+    busy = false;
+    say(owner ? 'Участник исключён. Для другой игры создайте новое приглашение.'
+      : 'Создатель исключил вас из комнаты.');
+    render();
+  }
+
+  async function checkRemoval() {
+    try { return await removalAllowed(); } catch { return false; }
+  }
+
+  async function requestRemoval() {
+    if (!online || room.starter !== identity || removal) return;
+    if (!window.confirm('Исключить участника и завершить текущую комнату?')) return;
+    const id = crypto.randomUUID();
+    beginRemoval(id);
+    if (!await checkRemoval()) {
+      if (removal?.id === id) resetRemoval('Сначала завершите раунд рулетки со ставками.');
+      return;
+    }
+    if (removal?.id === id) send({ type: 'remove-check', id });
+  }
+
+  async function handleRemoval(message) {
+    const { type, id } = message;
+    if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) return;
+    if (type === 'remove-check' && room.starter === room.opponent && !removal) {
+      beginRemoval(id);
+      const accepted = await checkRemoval();
+      if (removal?.id !== id) return;
+      send({ type: 'remove-reply', id, accepted });
+      if (!accepted) resetRemoval('Сначала завершите раунд рулетки со ставками.');
+    } else if (type === 'remove-reply' && room.starter === identity && removal?.id === id) {
+      if (message.accepted !== true || !await checkRemoval()) {
+        if (removal?.id === id) resetRemoval('Сначала завершите раунд рулетки со ставками.');
+        return;
+      }
+      if (removal?.id !== id) return;
+      if (!send({ type: 'remove-final', id })) {
+        resetRemoval('Связь потеряна. Исключение не подтверждено.');
+        return;
+      }
+      removal.sent = true;
+      clearTimeout(removalTimer);
+      removalTimer = setTimeout(() => finishRemoval(true), 500);
+    } else if (type === 'remove-final' && room.starter === room.opponent && removal?.id === id) {
+      finishRemoval(false);
+    }
+  }
+
   function handleMessage(message) {
     if (message.room !== room?.id) return;
     if (message.type === 'hello') { handleHello(message); return; }
@@ -300,6 +380,10 @@ export function setupRoom() {
       return;
     }
     if (!online) return;
+    if (['remove-check', 'remove-reply', 'remove-final'].includes(message.type)) {
+      void handleRemoval(message);
+      return;
+    }
     if (message.type === 'room-data') {
       messageListeners.get(message.topic)?.(message.payload, connection());
       return;
@@ -392,9 +476,11 @@ export function setupRoom() {
     byId('create-room').hidden = online;
     byId('room-kazik').hidden = !online;
     byId('leave-room').hidden = !online;
+    byId('remove-guest').hidden = !online || room?.starter !== identity;
+    byId('remove-guest').disabled = Boolean(removal);
     notifyConnection();
     byId('join-room').hidden = online;
-    byId('create-room').disabled = busy || !window.RTCPeerConnection;
+    byId('create-room').disabled = testMode || busy || !window.RTCPeerConnection;
     byId('join-room').disabled = byId('create-room').disabled;
     byId('resume-room').hidden = online || !room;
     byId('resume-room').disabled = byId('create-room').disabled;
@@ -412,6 +498,7 @@ export function setupRoom() {
   byId('join-room').addEventListener('click', showJoin);
   byId('leave-room').addEventListener('click', () =>
     disconnected(peer, 'Вы отключились. Комната сохранена на этом устройстве.'));
+  byId('remove-guest').addEventListener('click', () => void requestRemoval());
   receive.addEventListener('submit', submit);
   byId('copy-code').addEventListener('click', async () => {
     try {
@@ -460,11 +547,13 @@ export function setupRoom() {
     renderBattle();
   });
 
-  if (!window.RTCPeerConnection) say('Этот браузер не поддерживает прямое подключение.');
+  if (testMode) say('Сетевые комнаты доступны в обычном режиме.');
+  else if (!window.RTCPeerConnection) say('Этот браузер не поддерживает прямое подключение.');
   else if (room) say('Сохранённая комната доступна на этом устройстве.');
   render();
   return {
     connection,
+    onRemovalCheck(check) { removalAllowed = check; },
     onConnection(listener) {
       connectionListeners.add(listener);
       listener(connection());

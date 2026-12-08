@@ -1,3 +1,4 @@
+import { testMode, testOptions } from './test-state.js';
 import { balance, coins, discardRound, playStake, reserve, settle } from './wallet.js';
 import { COLORS, colorOf, dicePayout, randomInt, rouletteMultiplier } from './chance.js';
 import { setupRocket } from './rocket.js';
@@ -136,7 +137,7 @@ export function setupKazik(room) {
     dicePicks.hidden = game !== 'dice' || kind.value !== 'faces';
     byId('guess-wrap').hidden = game !== 'roulette' && game !== 'coin' && !(game === 'dice' && kind.value === 'parity');
     byId('slot-payouts').hidden = game !== 'slots';
-    byId('roulette-modes').hidden = game !== 'roulette';
+    byId('roulette-modes').hidden = game !== 'roulette' || testMode;
     byId('roulette-link').hidden = true;
     guess.disabled = false;
     kind.disabled = false;
@@ -155,7 +156,9 @@ export function setupKazik(room) {
   }
 
   async function spin(amount) {
-    const chosen = Array.from({ length: 3 }, pickSymbol);
+    const preset = testMode ? testOptions().slots : null;
+    const chosen = preset === 0 ? symbols.slice(0, 3) : preset === 1 ? [symbols[0], symbols[0], symbols[1]]
+      : preset === 2 ? Array(3).fill(symbols.at(-1)) : Array.from({ length: 3 }, pickSymbol);
     const matches = new Set(chosen).size;
     const payout = amount * (matches === 1 ? chosen[0].payout : matches === 2 ? 1 : 0);
     await playStake(amount, payout);
@@ -180,17 +183,18 @@ export function setupKazik(room) {
   }
 
   async function resolveGuess(amount, prediction) {
+    const preset = testMode ? testOptions()[game] : undefined;
     let outcome, label, payout;
     if (game === 'roulette') {
-      outcome = randomInt(37);
+      outcome = preset ?? randomInt(37);
       payout = amount * rouletteMultiplier(outcome, prediction);
       label = outcome + ' · ' + COLORS[colorOf(outcome)];
     } else if (game === 'dice') {
-      outcome = randomInt(6) + 1;
+      outcome = preset ?? (randomInt(6) + 1);
       payout = dicePayout(outcome, prediction, amount);
       label = 'Выпало ' + outcome;
     } else {
-      outcome = randomInt(2);
+      outcome = preset ?? randomInt(2);
       payout = prediction === String(outcome) ? amount * 2 : 0;
       label = coinSides[outcome][1];
     }

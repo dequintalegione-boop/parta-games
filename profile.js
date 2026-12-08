@@ -1,3 +1,5 @@
+import { testMode } from './test-state.js';
+
 const GAMES = {
   slots: 'Слоты', roulette: 'Рулетка', duel: 'Рулетка · вдвоём',
   dice: 'Кубик', coin: 'Монетка', rocket: 'Ракетка', durak: 'Дурак',
@@ -9,8 +11,8 @@ const STATS = [
   ['played', 'Партий'], ['won', 'Побед'], ['lost', 'Поражений'], ['drawn', 'Ничьих'],
   ['staked', 'Поставлено монет'], ['paid', 'Получено монет'],
 ];
-const COOKIE = 'parta_profile';
-const FLIGHTS = 'parta_flights';
+const COOKIE = testMode ? 'parta_test_profile' : 'parta_profile';
+const FLIGHTS = testMode ? 'parta_test_flights' : 'parta_flights';
 const number = new Intl.NumberFormat('ru-RU');
 const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
 export const formatMultiplier = (amount) =>

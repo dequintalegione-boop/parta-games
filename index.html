@@ -24,6 +24,7 @@
       <button id="install" class="button subtle" hidden>Установить</button>
     </div>
   </header>
+  <div id="test-banner" hidden>Тестовая песочница · <a href="#profile">Настройки</a></div>
   <main>
     <section id="home" data-page>
       <div class="hero">
@@ -81,6 +82,7 @@
           <button type="button" class="button outline" id="join-room">Подключиться</button>
           <button type="button" class="button outline" id="resume-room" hidden>Продолжить комнату</button>
           <button type="button" class="button outline" id="leave-room" hidden>Отключиться</button>
+          <button type="button" class="button outline" id="remove-guest" hidden>Исключить участника</button>
         </div>
         <div class="signal" id="signal-send" hidden>
           <label for="signal-out" id="signal-output-label"></label>
@@ -124,7 +126,7 @@
         <button type="button" class="kazik-game" data-game="dice" aria-pressed="false"><span aria-hidden="true">⚄</span> Кубик</button>
         <button type="button" class="kazik-game" data-game="coin" aria-pressed="false"><span aria-hidden="true">◎</span> Монетка</button>
         <button type="button" class="kazik-game" data-game="durak" aria-pressed="false"><span aria-hidden="true">♠</span> Дурак</button>
-        <button type="button" class="kazik-game" data-game="rocket" aria-pressed="false"><span aria-hidden="true">↗</span> Ракетка</button>
+        <button type="button" class="kazik-game" data-game="rocket" aria-pressed="false"><span aria-hidden="true">▲</span> Ракетка</button>
       </div>
       <div class="kazik-table">
         <div class="kazik-stage">
@@ -225,6 +227,42 @@
         <p id="profile-empty" class="hint">Здесь появятся завершённые партии и раунды.</p>
         <ol id="profile-history" class="profile-history" aria-label="Последние завершённые игры"></ol>
       </div>
+      <details class="panel profile-panel" id="profile-settings">
+        <summary>Настройки</summary>
+        <div id="test-settings" hidden>
+          <p>Песочница использует отдельный баланс и отдельную историю.</p>
+          <form id="test-add-coins" class="test-form">
+            <label>Тестовые монеты<input id="test-coins" type="number" min="1" max="1000000" step="1" value="1000" required></label>
+            <button type="submit" class="button primary">Начислить</button>
+          </form>
+          <form id="test-odds" class="test-form">
+            <label>Рулетка, 0–36<input name="roulette" type="number" min="0" max="36" step="1" placeholder="Случайно"></label>
+            <label>Кубик, 1–6<input name="dice" type="number" min="1" max="6" step="1" placeholder="Случайно"></label>
+            <label>Монетка<select name="coin"><option value="">Случайно</option><option value="0">Орёл</option><option value="1">Решка</option></select></label>
+            <label>Слоты<select name="slots"><option value="">Случайно</option><option value="0">Проигрыш</option><option value="1">Пара</option><option value="2">Три семёрки</option></select></label>
+            <label>Падение «Ракетки»<input name="rocket" type="number" min="1.02" max="100" step="0.01" placeholder="Случайно"></label>
+            <label>«Дурак»<select name="durak"><option value="">Случайно</option><option value="1">Козыри на старте</option></select></label>
+            <button type="submit" class="button primary">Применить</button>
+            <button id="test-reset-odds" type="button" class="button outline">Случайные результаты</button>
+          </form>
+          <p id="test-setup-status" class="hint" role="status"></p>
+          <h3>Тренировочное поле «Морского боя»</h3>
+          <div class="actions"><label><input id="test-fleet-reveal" type="checkbox"> Показать тестовый флот</label><button id="test-fleet-reset" type="button" class="button outline">Перемешать</button></div>
+          <div id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
+          <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
+        </div>
+        <span id="game-version" tabindex="0">Версия игры 0.4</span>
+      </details>
+      <dialog id="test-dialog" class="panel">
+        <h2>Тестовый режим</h2>
+        <p id="test-instructions" class="hint"></p>
+        <form id="test-unlock" class="test-form">
+          <label>Пароль<input id="test-password" type="password" minlength="8" maxlength="160" required></label>
+          <button type="submit" class="button primary">Открыть</button>
+          <button type="button" id="test-cancel" class="button outline">Закрыть</button>
+        </form>
+        <p id="test-error" role="status"></p>
+      </dialog>
     </section>
     <template id="chat-template">
       <section class="panel chat-panel" aria-label="Чат комнаты" hidden>

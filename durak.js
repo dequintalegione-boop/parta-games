@@ -1,3 +1,4 @@
+import { testMode, testOptions } from './test-state.js';
 import { randomInt } from './chance.js';
 
 const SUITS = ['♠', '♥', '♣', '♦'];
@@ -41,7 +42,11 @@ export function setupDurak(root, onFinish) {
   function begin() {
     const deck = shuffledDeck();
     const trump = deck.at(-1).suit;
-    game = { deck, trump, hands: [deck.splice(0, 6), deck.splice(0, 6)], board: [], attacker: 0, cap: 0, result: '' };
+    const hand = testMode && testOptions().durak === 1
+      ? deck.filter((card) => card.suit === trump && card.rank >= 2).slice(0, 6)
+      : deck.slice(0, 6);
+    for (const card of hand) deck.splice(deck.indexOf(card), 1);
+    game = { deck, trump, hands: [hand, deck.splice(0, 6)], board: [], attacker: 0, cap: 0, result: '' };
     startTurn(openingAttacker());
     react();
     render();

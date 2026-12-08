@@ -1,4 +1,6 @@
-const KEY = 'parta:kazik-wallet';
+import { testMode } from './test-state.js';
+
+const KEY = testMode ? 'parta:test-wallet' : 'parta:kazik-wallet';
 export const STARTING_BALANCE = 10_000;
 export const MAX_STAKE = 1_000_000;
 export const coins = new Intl.NumberFormat('ru-RU');
@@ -70,4 +72,9 @@ export function discardRound(id) {
   return update((wallet) => {
     if (wallet.rounds?.[id]?.paid) delete wallet.rounds[id];
   });
+}
+
+export function creditTestCoins(amount) {
+  if (!testMode || !validStake(amount)) return Promise.reject(new Error('Укажите сумму от 1 до 1 000 000.'));
+  return update((wallet) => { wallet.balance += amount; });
 }

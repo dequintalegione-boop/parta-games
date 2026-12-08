@@ -1,3 +1,4 @@
+import { testMode, testOptions } from './test-state.js';
 import { randomInt } from './chance.js';
 import { formatMultiplier, recentFlights, recordBet } from './profile.js';
 import { coins, discardRound, reserve, settle } from './wallet.js';
@@ -150,7 +151,7 @@ export function setupRocket({ say, changed }) {
     const id = 'flight:' + crypto.randomUUID();
     await reserve(id, amount);
     const sample = randomInt(1_000_000) / 1_000_000;
-    const crash = Math.max(1.02, Math.min(100, Math.floor(98 / (1 - sample)) / 100));
+    const crash = (testMode ? testOptions().rocket : undefined) ?? Math.max(1.02, Math.min(100, Math.floor(98 / (1 - sample)) / 100));
     flight = { id, amount, crash, start: performance.now(), duration: 4.2 * Math.log(crash), cash: null, payment: null, finishing: false };
     draw(0, 1, 'flying');
     say('Ракетка в полёте.');

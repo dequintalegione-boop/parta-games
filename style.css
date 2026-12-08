@@ -252,3 +252,15 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 .profile-history li span[data-result=win] { color: #276047; }
 .profile-history li span[data-result=loss] { color: #8a483b; }
 .profile-history time { grid-column: 2; text-align: end; }
+#test-banner { background: #e8ddb9; color: #46371b; padding: 8px; text-align: center; font-size: .86rem; }
+#test-banner a { text-decoration: underline; }
+#profile-settings summary { cursor: pointer; font-weight: 750; margin-bottom: 12px; }
+#game-version { display: inline-block; font-size: .82rem; color: var(--muted); user-select: none; }
+#test-settings > * { margin-bottom: 12px; }
+.test-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 10px; }
+.test-form label { display: grid; gap: 4px; font-size: .85rem; }
+.test-form input, .test-form select { min-height: 41px; max-width: 100%; padding: 4px 8px; border: 1px solid #b7c8b9; border-radius: 8px; color: var(--ink); background: #fbfcf8; }
+#test-odds input, #test-odds select { width: 137px; }
+#test-dialog { margin: auto; width: min(460px, calc(100% - 24px)); }
+#test-dialog::backdrop { background: #14251dc4; }
+#test-error { font-size: .85rem; color: #8a483b; }

@@ -18,7 +18,7 @@ export function setupRouletteDuel(room, render) {
   const commitment = ({ amount, color, secret }) => hash(JSON.stringify([roundId(), amount, color, secret]));
 
   function show() {
-    const { connected } = connection;
+    const { connected, moderating } = connection;
     const { mine, theirs, outcome, next } = round;
     let message = '';
     if (connected) {
@@ -33,7 +33,7 @@ export function setupRouletteDuel(room, render) {
       else if (theirs) message = 'Соперник поставил ' + coins.format(theirs.amount) + ' монет.';
       else message = 'Сделайте прогноз и поставьте монеты.';
     } else if (mine && !outcome) message = 'Ставка сохранена. Подключитесь к той же комнате, чтобы завершить раунд.';
-    render({ connected, outcome, next, waiting: Boolean(mine && !outcome), message: error || message || undefined });
+    render({ connected, outcome, next, waiting: moderating || Boolean(mine && !outcome), message: error || message || undefined });
   }
 
   function store() {
@@ -95,6 +95,8 @@ export function setupRouletteDuel(room, render) {
     await discardRound(previous);
   }
 
+  room.onRemovalCheck(() => run(() => Boolean(round.outcome || (!round.mine && !round.theirs))));
+
   room.onConnection((next) => {
     void run(async () => {
       if (connection.id !== next.id) round = next.id ? (read('roulette:' + next.id) ?? newRound(1)) : newRound(1);
@@ -137,7 +139,7 @@ export function setupRouletteDuel(room, render) {
     showError,
     bet(amount, color) {
       return run(async () => {
-        if (!connection.connected || round.mine || !validStake(amount) || !validRoulettePrediction(color)) {
+        if (!connection.connected || room.connection().moderating || round.mine || !validStake(amount) || !validRoulettePrediction(color)) {
           throw new Error('Проверьте ставку и подключение к комнате.');
         }
         error = '';
@@ -152,7 +154,7 @@ export function setupRouletteDuel(room, render) {
     },
     next() {
       return run(async () => {
-        if (!connection.connected || !round.outcome) return;
+        if (!connection.connected || room.connection().moderating || !round.outcome) return;
         error = '';
         round.next = true;
         store();
