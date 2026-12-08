@@ -158,7 +158,7 @@ export function setupKazik(room) {
       await settle(id, payout);
       await recordBet(name, amount, payout, { id });
       await discardRound(id);
-      say(message + (payout ? ' Выплата: ' + coins.format(payout) + ' монет' : ' Ставка сгорела'));
+      say(message + (payout ? ' · Выплата: ' + coins.format(payout) + ' монет' : ' · Ставка сгорела'));
     } catch (error) {
       say(error.message || 'Ошибка сохранения ставки');
     } finally {
