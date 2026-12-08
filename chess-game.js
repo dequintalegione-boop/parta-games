@@ -1,3 +1,4 @@
+import { difficulty, pick } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { Chess } from './vendor/chess.js';
 import { setupBoardLink } from './board-link.js';
@@ -15,6 +16,55 @@ function play(engine, move) {
   return engine.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] });
 }
 
+const MATERIAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+
+function chessValue(engine, opponentMoves) {
+  if (!opponentMoves.length) return engine.isCheck() ? 100000 : 0;
+  let score = 0;
+  for (const [rank, row] of engine.board().entries()) {
+    for (const [file, piece] of row.entries()) {
+      if (!piece) continue;
+      const center = 7 - Math.abs(3.5 - rank) - Math.abs(3.5 - file);
+      const placement = piece.type === 'p' ? (piece.color === 'b' ? rank - 1 : 6 - rank) * 4
+        : piece.type === 'k' ? -center : center * 4;
+      score += (piece.color === 'b' ? 1 : -1) * (MATERIAL[piece.type] + placement);
+    }
+  }
+  return score;
+}
+
+function computerMove(engine, level) {
+  const moves = engine.moves({ verbose: true });
+  if (!level || moves.length < 2) return pick(moves);
+  if (level === 1) {
+    const value = (move) => (move.san.endsWith('#') ? 100000 : 0) +
+      (MATERIAL[move.captured] ?? 0) + (MATERIAL[move.promotion] ?? 0) - (move.captured ? MATERIAL[move.piece] * .12 : 0);
+    const best = Math.max(...moves.map(value));
+    return pick(moves.filter((move) => value(move) === best));
+  }
+
+  let best = -Infinity;
+  let selected = moves[0];
+  for (const move of moves) {
+    engine.move(move);
+    const replies = engine.moves({ verbose: true });
+    let worst = chessValue(engine, replies);
+    if (replies.length) {
+      worst = Infinity;
+      for (const reply of replies) {
+        engine.move(reply);
+        const value = engine.isCheckmate() ? -100000 : chessValue(engine, [true]);
+        engine.undo();
+        worst = Math.min(worst, value);
+        if (worst < best) break;
+      }
+    }
+    engine.undo();
+    if (worst > best) { best = worst; selected = move; }
+  }
+  return selected;
+}
+
 export function setupChess(room) {
   const field = byId('chess-field');
   const mode = byId('chess-mode');
@@ -26,8 +76,11 @@ export function setupChess(room) {
   let ended = false;
   let link;
   const network = () => mode.value === 'lan';
+  const versusBot = () => mode.value === 'bot';
+  const level = difficulty('chess', mode.parentElement, { visible: versusBot });
+  let timer;
   const wager = setupLocalWager('chess', {
-    eligible: () => !network(), sides: () => [['w', 'Белые'], ['b', 'Чёрные']],
+    eligible: () => !network(), sides: () => versusBot() ? [] : [['w', 'Белые'], ['b', 'Чёрные']],
     start: () => { replay([]); render(); },
     goal: 'Победа выбранной стороны даёт двойную ставку. При ничьей ставка возвращается.',
   });
@@ -44,7 +97,7 @@ export function setupChess(room) {
   });
 
   function select(square) {
-    if (engine.isGameOver() || (network() && !link.myTurn())) return;
+    if (engine.isGameOver() || (versusBot() && engine.turn() === 'b') || (network() && !link.myTurn())) return;
     if (selected === square) selected = '';
     else if (engine.get(square)?.color === engine.turn()) selected = square;
     else if (selected) {
@@ -63,8 +116,8 @@ export function setupChess(room) {
   function score() {
     if (!engine.isGameOver() || ended) return;
     ended = true;
-    const result = engine.isDraw() ? 'draw' : 'win';
-    const stake = wager.finish((target) => result === 'draw' ? 'draw' : engine.turn() !== target ? 'win' : 'loss');
+    const result = engine.isDraw() ? 'draw' : versusBot() && engine.turn() === 'w' ? 'loss' : 'win';
+    const stake = wager.finish((target) => result === 'draw' ? 'draw' : engine.turn() !== (target || 'w') ? 'win' : 'loss');
     void recordGame({ game: 'chess', result, ...stake });
   }
 
@@ -75,6 +128,16 @@ export function setupChess(room) {
       play(engine, move);
       selected = '';
       score();
+      if (versusBot() && !engine.isGameOver()) {
+        const round = engine;
+        const strength = level.level();
+        timer = setTimeout(() => {
+          if (round !== engine || !versusBot() || engine.turn() !== 'b') return;
+          engine.move(computerMove(engine, strength));
+          score();
+          render();
+        }, 280);
+      }
     }
   }
 
@@ -82,6 +145,7 @@ export function setupChess(room) {
     const next = new Chess();
     try { for (const move of moves) play(next, move); } catch { return false; }
     if (!validateOnly) {
+      clearTimeout(timer);
       engine = next;
       selected = '';
       if (!moves.length) ended = false;
@@ -98,6 +162,8 @@ export function setupChess(room) {
     byId('chess-status').textContent = engine.isCheckmate() ? 'Мат. Победили ' + side(turn === 'b' ? 'w' : 'b') + '.'
       : engine.isStalemate() ? 'Пат. Ничья.' : engine.isDraw() ? 'Ничья.'
       : (network() && !link.connected() ? 'Подключите соперника.' : 'Ходят ' + side(turn) + (engine.isCheck() ? '. Шах.' : '.'));
+    level.refresh();
+    if (!ended && versusBot() && turn === 'b') byId('chess-status').textContent = 'Ход компьютера.';
     byId('chess-lan').hidden = !network() || link.connected();
     again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
     again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';

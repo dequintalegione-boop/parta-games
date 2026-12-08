@@ -1,3 +1,4 @@
+import { difficulty, pick } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { randomInt } from './chance.js';
 import { recordGame } from './profile.js';
@@ -31,16 +32,21 @@ export function setupDomino() {
   const placement = byId('domino-placement');
   const board = line.closest('.domino-table');
   const edges = [...board.querySelectorAll('[data-domino-edge]')];
+  const versusBot = () => count.value === 'bot';
+  const playerName = (index) => versusBot() ? ['Вы', 'Компьютер'][index] : 'Игрок ' + (index + 1);
+  const level = difficulty('domino', count.parentElement, { visible: versusBot });
+  let timer;
   let drag;
   let stock, hands, chain, turn, passed, visible, selected, outcome, scores, nextRound;
   const wager = setupLocalWager('domino', {
     start: () => start(!nextRound),
-    sides: () => Array.from({ length: Number(count.value) }, (_, index) => [index, 'Игрок ' + (index + 1)]),
+    sides: () => versusBot() ? [] : Array.from({ length: Number(count.value) }, (_, index) => [index, playerName(index)]),
     goal: 'Победа выбранного игрока даёт двойную ставку. При ничьей ставка возвращается.',
   });
 
   function start(resetScores) {
-    const players = Number(count.value);
+    clearTimeout(timer);
+    const players = versusBot() ? 2 : Number(count.value);
     stock = tiles();
     if (resetScores) scores = Array(players).fill(0);
     hands = Array.from({ length: players }, () => stock.splice(0, players === 4 ? 6 : 7));
@@ -53,6 +59,7 @@ export function setupDomino() {
     turn = hands.map((items) => Math.max(...items.map(([a, b]) => (a === b ? 20 : 0) + a + b)))
       .reduce((first, rank, index, ranks) => rank > ranks[first] ? index : first, 0);
     render();
+    scheduleBot();
   }
 
   function ends(tile) {
@@ -88,6 +95,40 @@ export function setupDomino() {
     visible = false;
     selected = null;
     render();
+    scheduleBot();
+  }
+
+  function scheduleBot() {
+    if (versusBot() && turn === 1 && !outcome) timer = setTimeout(botTurn, 420);
+  }
+
+  function botTurn() {
+    if (!versusBot() || turn !== 1 || outcome) return;
+    if (!options() && stock.length) {
+      hands[turn].push(stock.shift());
+      render();
+      scheduleBot();
+      return;
+    }
+    if (!options()) {
+      if (++passed >= hands.length) finish(true);
+      else handoff();
+      return;
+    }
+
+    const remaining = hands[turn];
+    const choices = remaining.flatMap((tile, index) => ends(tile).map((edge) => ({ tile, index, edge })));
+    const strength = level.level();
+    const value = ({ tile, index, edge }) => {
+      const current = edge === 'left' ? chain[0]?.[0] : chain.at(-1)?.[1];
+      const next = current === undefined ? tile[1] : tile.find((face) => face !== current) ?? current;
+      const matching = remaining.filter((piece, other) => other !== index && piece.includes(next)).length;
+      return total([tile]) + (strength === 2 ? matching * 3 : 0);
+    };
+    const best = strength ? Math.max(...choices.map(value)) : 0;
+    const move = pick(strength ? choices.filter((choice) => value(choice) === best) : choices);
+    visible = true;
+    place(move.index, move.edge);
   }
 
   function finish(blocked) {
@@ -101,8 +142,8 @@ export function setupDomino() {
       const winning = winners[0];
       const award = points.reduce((sum, value) => sum + value, 0) - points[winning];
       scores[winning] += award;
-      outcome = (blocked ? 'Рыба. ' : '') + 'Победил игрок ' + (winning + 1) + '. Очки за раунд: ' + award + '.';
-      void recordGame({ game: 'domino', result: 'win', ...wager.finish((target) => Number(target) === winning ? 'win' : 'loss') });
+      outcome = (blocked ? 'Рыба. ' : '') + (versusBot() && winning === 0 ? 'Вы победили.' : 'Победил ' + playerName(winning).toLowerCase() + '.') + ' Очки за раунд: ' + award + '.';
+      void recordGame({ game: 'domino', result: versusBot() && winning === 1 ? 'loss' : 'win', ...wager.finish((target) => Number(target || '0') === winning ? 'win' : 'loss') });
     }
     selected = null;
     visible = false;
@@ -184,7 +225,7 @@ export function setupDomino() {
 
   function render() {
     clearDrag();
-    byId('domino-status').textContent = outcome || 'Ход игрока ' + (turn + 1) + ' · Базар: ' + stock.length;
+    byId('domino-status').textContent = outcome || (versusBot() ? (turn ? 'Ход компьютера' : 'Ваш ход') : 'Ход игрока ' + (turn + 1)) + ' · Базар: ' + stock.length;
     byId('domino-score').textContent = scores.map((value, index) => (index + 1) + ': ' + value).join(' · ');
     byId('new-domino').textContent = nextRound ? 'Следующий раунд' : 'Новая игра';
     line.replaceChildren(...chain.map((tile) => piece(tile, 'span')));
@@ -198,7 +239,7 @@ export function setupDomino() {
       bindTile(button, tile, index);
       return button;
     }));
-    reveal.hidden = visible || Boolean(outcome);
+    reveal.hidden = visible || Boolean(outcome) || (versusBot() && turn === 1);
     draw.hidden = !visible || options() || !stock.length;
     pass.hidden = !visible || options() || Boolean(stock.length);
     placement.hidden = selected === null;
@@ -206,7 +247,7 @@ export function setupDomino() {
       (index + 1) + ' — ' + items.map(label).join(', ')).join(' · ') + '. Базар: ' + stock.map(label).join(', '));
   }
 
-  count.addEventListener('change', () => { wager.forfeit(); wager.render(); start(true); });
+  count.addEventListener('change', () => { wager.forfeit(); wager.render(); level.refresh(); start(true); });
   byId('new-domino').addEventListener('click', () => { wager.forfeit(); start(!nextRound); });
   reveal.addEventListener('click', () => { visible = true; render(); });
   draw.addEventListener('click', () => {

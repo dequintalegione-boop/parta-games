@@ -1,3 +1,4 @@
+import { setupSeaBot } from './sea-bot.js';
 import { setupMoonFlight } from './moon-flight.js';
 import { setupCloudTower } from './cloud-tower.js';
 import { setupRoomTransfer } from './room-transfer.js';
@@ -68,6 +69,7 @@ drawBoard('.mini-sea', [
 
 setupMines();
 const room = setupRoom();
+setupSeaBot();
 const kazik = setupKazik(room);
 setupRoomAdmin(room, kazik);
 setupChat(room);

@@ -1,3 +1,4 @@
+import { difficulty } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { recordGame } from './profile.js';
 
@@ -44,6 +45,8 @@ export function setupTankArena() {
   const mapPicker = get('map');
   const start = get('start');
   const pause = get('pause');
+  const settings = difficulty('tank', mode.parentElement);
+  let strength;
   const held = new Map();
   let player, rival, map, walls, shots, particles, pointer, request, previous;
   let state = 'idle';
@@ -55,6 +58,7 @@ export function setupTankArena() {
   function reset() {
     held.clear();
     spinStarted = null;
+    strength = settings.level();
     map = MAPS[mapPicker.value];
     walls = [...BORDERS, ...map.walls];
     player = tank(52, 200, 0, 3, '#77dbb5');
@@ -155,7 +159,10 @@ export function setupTankArena() {
     const clear = Array.from({ length: Math.ceil(distance / 9) }, (_, index) => (index + 1) * 9)
       .every((range) => !walls.some((wall) => touches(rival.x + Math.cos(rival.angle) * range,
         rival.y + Math.sin(rival.angle) * range, 5, wall)));
-    if (clear) fire(rival, 240, 1.5);
+    if (clear && !rival.cooldown) {
+      rival.angle += (Math.random() - .5) * [.48, 0, .06][strength];
+      fire(rival, [170, 240, 315][strength], [2.4, 1.5, 1.04][strength]);
+    }
     if (distance > 120 || !clear) {
       const headings = [0, -.62, .62, -1.32, 1.32, -2.04, 2.04, Math.PI];
       if (!clear && Math.abs(lastBotTurn) > .6) headings.unshift(lastBotTurn);
@@ -166,7 +173,7 @@ export function setupTankArena() {
         if (walls.some((wall) => touches(rival.x + x * 25, rival.y + y * 25, RADIUS, wall))) continue;
         lastBotTurn = turn;
         rival.heading = heading;
-        move(rival, x * 77 * dt, y * 77 * dt, player);
+        move(rival, x * [60, 77, 97][strength] * dt, y * [60, 77, 97][strength] * dt, player);
         break;
       }
     }
@@ -330,7 +337,7 @@ export function setupTankArena() {
     }
   });
   start.addEventListener('click', () => { wager.forfeit(); begin(); });
-  for (const picker of [mode, mapPicker]) {
+  for (const picker of [mode, mapPicker, settings.select]) {
     picker.addEventListener('change', () => {
       wager.forfeit();
       cancelAnimationFrame(request);

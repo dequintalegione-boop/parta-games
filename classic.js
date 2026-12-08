@@ -1,3 +1,4 @@
+import { difficulty, computerChallenge, pick } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { setupBoardLink } from './board-link.js';
 import { testMode } from './test-state.js';
@@ -38,6 +39,8 @@ function setupTicTacToe(room) {
     goal: 'Победа даёт двойную ставку. При ничьей ставка возвращается.',
   });
 
+  const tttLevel = difficulty('ttt', mode.parentElement, { visible: () => mode.value === 'bot' });
+
   function score(turn, depth) {
     if (win(board, '○')) return 10 - depth;
     if (win(board, '×')) return depth - 10;
@@ -53,6 +56,16 @@ function setupTicTacToe(room) {
   }
 
   function robot() {
+    const open = board.flatMap((cell, index) => cell ? [] : [index]);
+    if (!open.length) return;
+    if (tttLevel.level() < 2) {
+      const completes = (index, symbol) => lines.some((line) => line.includes(index) &&
+        line.every((cell) => cell === index || board[cell] === symbol));
+      const best = tttLevel.level() ? open.find((index) => completes(index, '○')) ??
+        open.find((index) => completes(index, '×')) : undefined;
+      board[best ?? pick(open)] = '○';
+      return;
+    }
     let best = -Infinity;
     let selected = -1;
     for (const [index, cell] of board.entries()) {
@@ -140,6 +153,7 @@ function setupTicTacToe(room) {
   mode.addEventListener('change', () => {
     wager.forfeit();
     wager.render();
+    tttLevel.refresh();
     replay([]);
     link.mode(network());
   });
@@ -155,6 +169,7 @@ function setupFifteen() {
   const status = byId('fifteen-status');
   let tiles, empty, moves, reversePath;
   let solved = false;
+  let rival;
   const wager = setupLocalWager('fifteen', {
     start: reset, goal: 'Соберите поле за 120 ходов или быстрее, чтобы получить двойную ставку.',
   });
@@ -173,12 +188,27 @@ function setupFifteen() {
     return tiles.every((value, index) => value === (index + 1) % 16);
   }
 
+  function computerTurn() {
+    if (!rival || !rival.path.length) return;
+    const strength = level.level();
+    if (strength === 0 && rival.ticks++ % 2) return;
+    const advance = () => {
+      const index = rival.path.pop();
+      [rival.tiles[index], rival.tiles[rival.empty]] = [0, rival.tiles[index]];
+      rival.empty = index;
+      if (rival.tiles.every((value, cell) => value === (cell + 1) % 16)) rival.path.length = 0;
+    };
+    advance();
+    if (strength === 2 && rival.path.length && ++rival.ticks % 3 === 0) advance();
+  }
+
   function move(index) {
     if (solved || !adjacent(empty).includes(index)) return;
     if (reversePath.at(-1) === index) reversePath.pop();
     else reversePath.push(empty);
     swap(index);
     moves++;
+    computerTurn();
     solved = goal();
     const best = read('fifteen-best');
     if (solved) {
@@ -196,6 +226,8 @@ function setupFifteen() {
     }
     const best = read('fifteen-best');
     status.textContent = (solved ? 'Собрано! ' : '') + 'Ходы: ' + moves + (best ? ' · Рекорд: ' + best : '');
+    if (rival) status.textContent += ' · Компьютер: ' + (rival.path.length ?
+      rival.tiles.filter((value, index) => value === (index + 1) % 16).length + ' из 16 на месте' : 'собрал поле');
     cells.forEach((cell, index) => {
       cell.textContent = tiles[index] || '';
       cell.classList.toggle('empty', tiles[index] === 0);
@@ -209,7 +241,7 @@ function setupFifteen() {
     empty = 15;
     let previous = -1;
     reversePath = [];
-    for (let turn = 0; turn < 93; turn++) {
+    for (let turn = 0; turn < [19, 93, 181][level.level()]; turn++) {
       const options = adjacent(empty).filter((index) => index !== previous);
       previous = empty;
       reversePath.push(empty);
@@ -217,10 +249,15 @@ function setupFifteen() {
     }
     solved = false;
     moves = 0;
+    rival = challenge.checked ? { tiles: [...tiles], empty, path: [...reversePath], ticks: 0 } : null;
     render();
   }
 
-  byId('new-fifteen').addEventListener('click', () => { wager.forfeit(); reset(); });
+  const again = byId('new-fifteen');
+  const level = difficulty('fifteen', again, { change: () => { wager.forfeit(); reset(); } });
+  const challenge = computerChallenge(level.select.parentElement);
+  challenge.addEventListener('change', () => { wager.forfeit(); reset(); });
+  again.addEventListener('click', () => { wager.forfeit(); reset(); });
   reset();
 }
 

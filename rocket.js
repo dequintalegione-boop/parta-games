@@ -134,7 +134,7 @@ export function setupRocket({ say, changed, ended }) {
       say(error.message || 'Ошибка сохранения ставки.');
     } finally {
       flight = null;
-      ended();
+      ended({ crash, player: cash?.multiplier ?? 0 });
       changed();
     }
   }

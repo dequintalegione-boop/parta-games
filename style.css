@@ -407,3 +407,9 @@ button.domino-piece { touch-action: none; cursor: grab; }
 [data-theme=dark] .kazik-game[aria-pressed=true] { background: #a2d8af; color: #153824; }
 [data-theme=dark] .kazik-page .outline:not(.kazik-controls *) { background: #315743; }
 [data-theme=dark] .kazik-page .outline:not(.kazik-controls *):hover { background: #3c674e; }
+
+.room-bot-entry { margin-bottom: 16px; }
+.difficulty-control { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .88rem; }
+.difficulty-control select { min-height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--field-bg); font: inherit; }
+.kazik-controls .difficulty-control { margin: 10px 0 0; }
+#kazik-computer-status { font-variant-numeric: tabular-nums; }

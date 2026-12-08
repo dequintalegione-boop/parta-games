@@ -51,7 +51,7 @@
         </a>
         <a class="game-card" href="#room">
           <div class="card-art sea-art" aria-hidden="true"><div class="mini-sea"></div></div>
-          <div class="card-info"><div><p class="mode">2 игрока</p><h3>Морской бой</h3><p>Найди и потопи корабли соперника.</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
+          <div class="card-info"><div><p class="mode">Против компьютера · 2 игрока</p><h3>Морской бой</h3><p>Найди и потопи корабли соперника.</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
         </a>
         <a class="game-card" href="#snake"><div class="card-art"><img alt="" src="./assets/covers/snake.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло</p><h3>Змейка</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
         <a class="game-card" href="#moon-flight"><div class="card-art"><img alt="" src="./assets/covers/moon-flight.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло</p><h3>Звёздный вираж</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
@@ -84,6 +84,7 @@
     <section id="room" class="game-page" data-page hidden>
       <a class="back" href="#home">← К играм</a>
       <h1>Морской бой</h1>
+      <p class="room-bot-entry"><a class="button primary" href="#sea-bot">Против компьютера</a></p>
       <div class="panel" id="connection">
         <h2 id="room-title">Комната</h2>
         <p class="hint">Подключите два устройства к одной локальной сети. Обменяйтесь приглашением и ответом, чтобы начать игру.</p>
@@ -134,6 +135,23 @@
           <div><h3>Поле соперника</h3><div role="group" id="enemy-fleet" class="field fleet" aria-label="Поле соперника"></div></div>
         </div>
         <p class="hint">Поле 8 × 8. Четыре корабля. После каждого выстрела ход переходит сопернику.</p>
+      </div>
+    </section>
+    <section id="sea-bot" class="game-page" data-page hidden>
+      <a class="back" href="#room">← Морской бой</a><h1>Морской бой с компьютером</h1>
+      <div class="panel battle-panel">
+        <div class="game-toolbar">
+          <p id="sea-bot-status" role="status"></p>
+          <div class="actions">
+            <button type="button" class="button outline" id="sea-bot-shuffle">Перемешать флот</button>
+            <button type="button" class="button primary" id="sea-bot-start">Начать бой</button>
+          </div>
+        </div>
+        <div class="fleets">
+          <div><h3>Мой флот</h3><div role="group" id="sea-bot-own" class="field fleet" aria-label="Мой флот"></div></div>
+          <div><h3>Поле компьютера</h3><div role="group" id="sea-bot-enemy" class="field fleet" aria-label="Поле компьютера"></div></div>
+        </div>
+        <p class="hint">Вы стреляете первым. После каждого выстрела ход переходит сопернику. Квадрат отмечает потопленный корабль.</p>
       </div>
     </section>
     <section id="kazik" class="game-page kazik-page" data-page hidden>
@@ -222,6 +240,7 @@
             <button class="button gold" id="cash-out" type="button" hidden>Забрать</button>
           </form>
           <p id="kazik-status" role="status"></p>
+          <p id="kazik-computer-status" role="status" hidden></p>
           <details id="slot-payouts"><summary>Выплаты за три символа</summary><ul id="payout-list"></ul></details>
         </div>
       </div>
@@ -266,7 +285,7 @@
     <section id="checkers" class="game-page" data-page hidden>
       <a class="back" href="#home">← К играм</a><h1>Шашки</h1>
       <div class="panel">
-        <div class="game-toolbar"><p id="checkers-status" role="status"></p><div class="actions"><label>Режим <select id="checkers-mode"><option value="local">На одном экране</option><option value="lan">По локальной сети</option></select></label><button type="button" class="button primary" id="new-checkers">Новая игра</button></div></div>
+        <div class="game-toolbar"><p id="checkers-status" role="status"></p><div class="actions"><label>Режим <select id="checkers-mode"><option value="local">На одном экране</option><option value="lan">По локальной сети</option><option value="bot">Против компьютера</option></select></label><button type="button" class="button primary" id="new-checkers">Новая игра</button></div></div>
         <p id="checkers-lan" class="hint" hidden><a href="#room">Подключить соперника в комнате</a></p>
         <div role="group" id="checkers-field" class="field fleet checkers-field" aria-label="Шашечная доска"></div>
         <p class="hint">Взятия обязательны, простые шашки могут бить назад, дамки ходят по всей диагонали.</p>
@@ -276,7 +295,7 @@
       <a class="back" href="#home">← К играм</a><h1>Шахматы</h1>
       <div class="panel">
         <div class="game-toolbar"><p id="chess-status" role="status"></p><div class="actions">
-          <label>Режим <select id="chess-mode"><option value="local">На одном экране</option><option value="lan">По локальной сети</option></select></label>
+          <label>Режим <select id="chess-mode"><option value="local">На одном экране</option><option value="lan">По локальной сети</option><option value="bot">Против компьютера</option></select></label>
           <button type="button" class="button primary" id="new-chess">Новая игра</button></div>
         </div>
         <p id="chess-lan" class="hint" hidden><a href="#room">Подключить соперника в комнате</a></p>
@@ -295,7 +314,7 @@
       <a class="back" href="#home">← К играм</a><h1>Домино</h1>
       <div class="panel">
         <div class="game-toolbar"><p id="domino-status" role="status"></p>
-          <div class="actions"><label>Игроков <select id="domino-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+          <div class="actions"><label>Режим <select id="domino-count"><option value="2">2 игрока</option><option value="3">3 игрока</option><option value="4">4 игрока</option><option value="bot">Против компьютера</option></select></label>
           <button type="button" class="button primary" id="new-domino">Новая игра</button></div>
         </div>
         <p id="domino-score" class="hint"></p>
@@ -317,7 +336,7 @@
       <a class="back" href="#home">← К играм</a><h1>Бильярд</h1>
       <div class="panel">
         <div class="game-toolbar"><p id="billiards-status" role="status"></p>
-          <div class="actions"><label>Режим <select id="billiards-mode"><option value="solo">Тренировка</option><option value="local">Вдвоём на одном экране</option></select></label>
+          <div class="actions"><label>Режим <select id="billiards-mode"><option value="solo">Тренировка</option><option value="local">Вдвоём на одном экране</option><option value="bot">Против компьютера</option></select></label>
           <button type="button" class="button primary" id="new-billiards">Новая игра</button></div>
         </div>
         <canvas id="billiards-field" tabindex="0" width="720" height="390" aria-label="Бильярдный стол"></canvas>
@@ -449,7 +468,7 @@
           <div role="group" id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" role="button" tabindex="0">Версия игры 0.8</span>
+        <span id="game-version" role="button" tabindex="0">Версия игры 0.9</span>
       </details>
       <dialog id="test-dialog" class="panel" aria-labelledby="test-dialog-title">
         <h2 id="test-dialog-title">Тестовый режим</h2>
@@ -550,7 +569,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Версия 0.8</span></footer>
+  <footer><span>Парта</span><span>Версия 0.9</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

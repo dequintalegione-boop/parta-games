@@ -1,3 +1,4 @@
+import { difficulty, computerChallenge, pick, scoreResult } from './difficulty.js';
 import { randomInt } from './chance.js';
 import { setupLocalWager } from './local-wager.js';
 import { recordGame } from './profile.js';
@@ -15,12 +16,14 @@ export function setupSnake() {
   const message = document.getElementById('snake-status');
   const start = document.getElementById('new-snake');
   const pause = document.getElementById('snake-pause');
-  let body, food, direction, next, timer, mode, score;
+  const level = difficulty('snake', start);
+  const challenge = computerChallenge(level.select.parentElement);
+  let body, food, direction, next, timer, mode, score, rival, strength;
   let best = read('snake-best') ?? 0;
   const wager = setupLocalWager('snake', { start: begin, goal: 'Соберите хотя бы 10 ягод за игру, чтобы получить двойную ставку.' });
 
-  function placeFood() {
-    const free = Array.from({ length: SIDE * SIDE }, (_, index) => index).filter((index) => !body.includes(index));
+  function placeFood(snake = body) {
+    const free = Array.from({ length: SIDE * SIDE }, (_, index) => index).filter((index) => !snake.includes(index));
     return free.length ? free[randomInt(free.length)] : -1;
   }
 
@@ -95,6 +98,8 @@ export function setupSnake() {
     ctx.restore();
     const status = mode === 'paused' ? 'Пауза · ' : mode === 'over' ? 'Игра окончена · ' : '';
     message.textContent = status + 'Ягоды: ' + score + ' · Рекорд: ' + best;
+    if (rival) message.textContent += ' · Компьютер: ' + rival.score + (rival.alive ? '' : ' (финиш)');
+    if (rival && mode === 'over') message.textContent += ' · ' + scoreResult(score, rival.score);
     pause.disabled = mode !== 'running' && mode !== 'paused';
     pause.textContent = mode === 'paused' ? 'Продолжить' : 'Пауза';
   }
@@ -106,6 +111,8 @@ export function setupSnake() {
     direction = next = MOVES.right;
     score = 0;
     food = placeFood();
+    strength = level.level();
+    rival = challenge.checked ? { body: [...body], food, direction, score: 0, alive: true } : null;
   }
 
   function finish() {
@@ -115,13 +122,47 @@ export function setupSnake() {
     show();
   }
 
+  function blocked(snake, move, berry) {
+    const head = snake[0];
+    const target = head + move;
+    return target < 0 || target >= SIDE * SIDE ||
+      (Math.abs(move) === 1 && Math.floor(head / SIDE) !== Math.floor(target / SIDE)) ||
+      (target === berry ? snake : snake.slice(0, -1)).includes(target);
+  }
+
+  function computerTick() {
+    if (!rival?.alive) return;
+    const { body, food, direction } = rival;
+    const options = Object.values(MOVES).filter((move) => move !== -direction && !blocked(body, move, food));
+    if (!options.length) { rival.alive = false; return; }
+    const metric = (move) => {
+      const position = body[0] + move;
+      const distance = Math.abs(position % SIDE - food % SIDE) +
+        Math.abs(Math.floor(position / SIDE) - Math.floor(food / SIDE));
+      if (strength < 2) return distance;
+      const projected = [position, ...body.slice(0, position === food ? undefined : -1)];
+      const room = Object.values(MOVES).filter((next) => !blocked(projected, next, food)).length;
+      return distance + (room < 2 ? 10 : 0);
+    };
+    const best = Math.min(...options.map(metric));
+    const move = pick(strength ? options.filter((option) => metric(option) === best) : options);
+    const target = body[0] + move;
+    rival.direction = move;
+    body.unshift(target);
+    if (target === food) {
+      rival.score++;
+      rival.food = placeFood(body);
+      if (rival.food < 0) rival.alive = false;
+    } else body.pop();
+  }
+
   function tick() {
     direction = next;
     const head = body[0];
     const target = head + direction;
-    const crossing = Math.abs(direction) === 1 && Math.floor(head / SIDE) !== Math.floor(target / SIDE);
     const eating = target === food;
-    if (crossing || target < 0 || target >= SIDE * SIDE || (eating ? body : body.slice(0, -1)).includes(target)) {
+    computerTick();
+    if (blocked(body, direction, food)) {
       finish();
       return;
     }
@@ -137,7 +178,7 @@ export function setupSnake() {
 
   function schedule() {
     clearTimeout(timer);
-    if (mode === 'running') timer = setTimeout(tick, Math.max(75, 235 - score * 7));
+    if (mode === 'running') timer = setTimeout(tick, Math.max(75, [295, 235, 185][strength] - score * 7));
   }
 
   function begin() {

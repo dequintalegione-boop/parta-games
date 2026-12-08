@@ -26,7 +26,7 @@ function makeCard(card) {
   return face;
 }
 
-export function setupDurak(root, onFinish) {
+export function setupDurak(root, onFinish, level = () => 1) {
   const header = root.querySelector('.durak-info');
   const table = root.querySelector('.durak-table');
   const hand = root.querySelector('.durak-hand');
@@ -102,17 +102,28 @@ export function setupDurak(root, onFinish) {
     return cards.map((card, index) => ({ card, index })).sort((a, b) => rank(a.card) - rank(b.card));
   }
 
+  function pickCard(cards, predicate, attacking = false) {
+    const options = cheapFirst(cards).filter(({ card }) => predicate(card));
+    if (level() === 0) return options[randomInt(options.length || 1)];
+    if (level() === 2 && attacking && game.board.length === 0) {
+      const pairs = options.find(({ card }) => card.suit !== game.trump &&
+        cards.some((other) => other !== card && other.rank === card.rank));
+      if (pairs) return pairs;
+    }
+    return options[0];
+  }
+
   function react() {
     if (game.result) return;
     if (game.attacker === 0) {
       const current = game.board.at(-1);
       if (current && !current.defense) {
-        const reply = cheapFirst(game.hands[1]).find(({ card }) => trumps(card, current.attack, game.trump));
+        const reply = pickCard(game.hands[1], (card) => trumps(card, current.attack, game.trump));
         if (reply) defend(reply.index);
         else endTurn(true);
       }
     } else {
-      const next = cheapFirst(game.hands[1]).find(({ card }) => canAdd(card));
+      const next = pickCard(game.hands[1], canAdd, true);
       if (next) attack(next.index);
       else {
         endTurn(false);

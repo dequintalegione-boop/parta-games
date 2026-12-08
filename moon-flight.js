@@ -9,19 +9,19 @@ const FIRST_GATE = 315;
 
 const gapCenter = (gate, time) => gate.center + (gate.moving ? Math.sin(time * gate.frequency + gate.phase) * gate.swing : 0);
 
-function makeGate(x, index) {
+function makeGate(x, index, strength) {
   const stage = Math.floor(index / 4);
-  const gap = Math.max(100, 151 - stage * 10);
+  const gap = Math.max([119, 100, 82][strength], [177, 151, 129][strength] - stage * 10);
   const center = 141 + Math.random() * 178;
   const moving = index % 3 === 2 || (stage >= 2 && index % 2 === 0);
   return { x, center, gap, moving, frequency: 2 + Math.min(stage, 5) * .22,
     swing: 23 + Math.min(stage, 6) * 3, phase: Math.random() * 7, passed: false };
 }
 
-function create() {
+function create(strength = 1) {
   return {
-    y: HEIGHT / 2, velocity: -172, time: 0, index: 3, score: 0, passed: 0, level: 1,
-    gates: [makeGate(FIRST_GATE, 0), makeGate(FIRST_GATE + 210, 1), makeGate(FIRST_GATE + 420, 2)],
+    y: HEIGHT / 2, velocity: -172, time: 0, index: 3, score: 0, passed: 0, level: 1, strength,
+    gates: [makeGate(FIRST_GATE, 0, strength), makeGate(FIRST_GATE + 210, 1, strength), makeGate(FIRST_GATE + 420, 2, strength)],
   };
 }
 
@@ -32,7 +32,7 @@ function step(game, input, dt) {
   game.y += game.velocity * dt;
   if (game.y < RADIUS || game.y > HEIGHT - RADIUS) return false;
 
-  const speed = 132 + Math.min(game.passed, 28) * 3;
+  const speed = [111, 132, 151][game.strength] + Math.min(game.passed, 28) * 3;
   for (const gate of game.gates) {
     gate.x -= speed * dt;
     if (gate.x < LEFT + RADIUS && gate.x + GATE_WIDTH > LEFT - RADIUS) {
@@ -47,7 +47,7 @@ function step(game, input, dt) {
   }
   if (game.gates[0].x + GATE_WIDTH < 0) {
     game.gates.shift();
-    game.gates.push(makeGate(game.gates.at(-1).x + 210, game.index++));
+    game.gates.push(makeGate(game.gates.at(-1).x + 210, game.index++, game.strength));
   }
   return true;
 }
@@ -117,9 +117,18 @@ function paint(ctx, game) {
   ctx.restore();
 }
 
+function computer(game, strength) {
+  const gate = game.gates.find((item) => item.x + GATE_WIDTH > LEFT - RADIUS);
+  if (!gate || game.velocity < [70, 8, -24][strength]) return '';
+  const ahead = Math.max(0, gate.x - LEFT);
+  const target = ahead > 145 ? HEIGHT / 2 : gapCenter(gate, game.time + ahead / 140);
+  const drift = [31, 16, 5][strength] * Math.sin(game.time * 2.8);
+  return game.y > target + 40 + drift ? 'lift' : '';
+}
+
 export function setupMoonFlight() {
   setupArcade('moon-flight', {
-    create, step, paint, scoreLabel: 'Очки', target: 8,
+    create, step, paint, computer, scoreLabel: 'Очки', target: 8,
     goal: 'Наберите 8 очков за полёт, чтобы получить двойную ставку.',
     keys: { ' ': 'lift', ArrowUp: 'lift' },
     touch: () => 'lift',

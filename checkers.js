@@ -1,3 +1,4 @@
+import { difficulty, pick } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { setupBoardLink } from './board-link.js';
 import { testMode } from './test-state.js';
@@ -13,9 +14,12 @@ export function setupCheckers(room) {
   const mode = document.getElementById('checkers-mode');
   const again = document.getElementById('new-checkers');
   const network = () => mode.value === 'lan';
+  const versusBot = () => mode.value === 'bot';
+  const level = difficulty('checkers', mode.parentElement, { visible: versusBot });
+  let timer;
   const wager = setupLocalWager('checkers', {
-    eligible: () => !network(), sides: () => [['white', 'Белые'], ['black', 'Чёрные']],
-    start: () => { reset(); render(); },
+    eligible: () => !network(), sides: () => versusBot() ? [] : [['white', 'Белые'], ['black', 'Чёрные']],
+    start: () => { clearTimeout(timer); reset(); render(); },
     goal: 'Победа выбранной стороны даёт двойную ставку. При ничьей ставка возвращается.',
   });
   const field = document.getElementById('checkers-field');
@@ -108,14 +112,14 @@ export function setupCheckers(room) {
   function finish() {
     if (result && !ended) {
       ended = true;
-      const localResult = result === 'draw' ? 'draw' : 'win';
-      const stake = wager.finish((target) => localResult === 'draw' ? 'draw' : player !== target ? 'win' : 'loss');
+      const localResult = result === 'draw' ? 'draw' : versusBot() && player === 'white' ? 'loss' : 'win';
+      const stake = wager.finish((target) => localResult === 'draw' ? 'draw' : player !== (target || 'white') ? 'win' : 'loss');
       void recordGame({ game: 'checkers', result: localResult, ...stake });
     }
   }
 
   function select(index) {
-    if (over || (network() && !link.myTurn())) return;
+    if (over || (versusBot() && player === 'black') || (network() && !link.myTurn())) return;
     const move = moves.find(({ from, to }) => from === chosen && to === index);
     if (move) {
       if (!path) path = SQUARES[chosen];
@@ -125,11 +129,46 @@ export function setupCheckers(room) {
         const completed = path;
         path = '';
         if (network()) link.turn(completed);
-        else finish();
+        else {
+          finish();
+          if (!over && versusBot()) timer = setTimeout(botTurn, 300);
+        }
       }
     } else if (!chain && moves.some(({ from }) => from === index)) {
       chosen = index;
     }
+    render();
+  }
+
+  function botTurn() {
+    if (!versusBot() || player !== 'black' || over) return;
+    const strength = level.level();
+    function rating({ from, to, jumped }) {
+      const piece = board[from];
+      const promotion = !piece.king && to >= 56 ? 9 : 0;
+      const capture = jumped >= 0 ? (board[jumped].king ? 9 : 5) : 0;
+      const center = 3.5 - Math.abs(to % SIZE - 3.5);
+      const progress = piece.king ? 0 : (Math.floor(to / SIZE) - Math.floor(from / SIZE)) * .4;
+      if (strength < 2) return promotion + capture + progress;
+      const snapshot = board;
+      board = [...snapshot];
+      board[from] = null;
+      board[to] = { ...piece, king: piece.king || Boolean(promotion) };
+      if (jumped >= 0) board[jumped] = null;
+      const replies = board.flatMap((item, index) => item?.color === 'white' && !captured.has(index) ? options(index, true) : []);
+      const danger = replies.some((reply) => reply.jumped === to) ? (board[to].king ? 13 : 7)
+        : replies.length ? 2 : 0;
+      const continuation = jumped >= 0 && options(to, true).length ? 5 : 0;
+      board = snapshot;
+      return promotion + capture + progress + center * .55 + continuation - danger;
+    }
+
+    do {
+      const values = strength ? moves.map(rating) : moves.map(() => 0);
+      const best = Math.max(...values);
+      apply(pick(moves.filter((_, index) => values[index] === best)));
+    } while (chain);
+    finish();
     render();
   }
 
@@ -165,6 +204,8 @@ export function setupCheckers(room) {
     }
     status.textContent = over || (network() && !link.connected() ? 'Подключите соперника.' : chain ? 'Продолжите взятие.' : (player === 'white' ? 'Ход белых.' : 'Ход чёрных.') +
       (moves.some(({ jumped }) => jumped >= 0) ? ' Взятие обязательно.' : ''));
+    level.refresh();
+    if (!over && versusBot() && player === 'black') status.textContent = 'Ход компьютера.';
     document.getElementById('checkers-lan').hidden = !network() || link.connected();
     again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
     again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
@@ -206,6 +247,7 @@ export function setupCheckers(room) {
   reset();
   link = setupBoardLink(room, 'checkers', { replay, update: render });
   mode.addEventListener('change', () => {
+    clearTimeout(timer);
     wager.forfeit();
     wager.render();
     reset();
@@ -213,7 +255,7 @@ export function setupCheckers(room) {
   });
   again.addEventListener('click', () => {
     if (network()) link.newGame();
-    else { wager.forfeit(); reset(); render(); }
+    else { clearTimeout(timer); wager.forfeit(); reset(); render(); }
   });
   render();
 }

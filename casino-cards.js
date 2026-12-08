@@ -29,7 +29,7 @@ export function pokerRank(hand) {
   return pokerPayouts[9];
 }
 
-export function setupBlackjack(root, finish) {
+export function setupBlackjack(root, finish, level = () => 1) {
   const info = root.querySelector('.card-game-status');
   const playerHand = root.querySelector('.player-hand');
   const houseHand = root.querySelector('.house-hand');
@@ -52,7 +52,12 @@ export function setupBlackjack(root, finish) {
 
   function stand() {
     if (ended) return;
-    while (blackjackValue(house) < 17) house.push(deck.pop());
+    function softSeventeen() {
+      const allLow = house.reduce((sum, { rank }) => sum + (rank === 14 ? 1 : Math.min(rank, 10)), 0);
+      return allLow === 7 && house.some(({ rank }) => rank === 14);
+    }
+    while (blackjackValue(house) < (level() === 0 ? 16 : 17) ||
+      (level() === 2 && blackjackValue(house) === 17 && softSeventeen())) house.push(deck.pop());
     const own = blackjackValue(player);
     const other = blackjackValue(house);
     if (other > 21 || own > other) result(2, 'Победа.');
@@ -85,12 +90,12 @@ export function setupBlackjack(root, finish) {
   };
 }
 
-export function setupPoker(root, finish) {
+export function setupPoker(root, finish, computer = () => null) {
   const hand = root.querySelector('.player-hand');
   const draw = root.querySelector('.poker-draw');
   const info = root.querySelector('.card-game-status');
   const listing = root.querySelector('ul');
-  let deck, cards, held, ended = true;
+  let deck, cards, held, rival, strength, ended = true;
   listing.replaceChildren(...pokerPayouts.filter(([, payout]) => payout).map(([name, payout]) => {
     const item = document.createElement('li');
     item.textContent = name + ' · ×' + payout;
@@ -122,13 +127,28 @@ export function setupPoker(root, finish) {
     const [rank, payout] = pokerRank(cards);
     info.textContent = rank;
     render();
-    finish(payout, rank + '.');
+    let comparison;
+    if (rival) {
+      const counts = (card) => rival.filter(({ rank }) => rank === card.rank).length;
+      const flush = rival.find((card) => rival.filter(({ suit }) => suit === card.suit).length >= 4);
+      const madeHand = pokerRank(rival)[1] > 1;
+      rival = rival.map((card, index) => {
+        const keep = strength === 0 ? index % 2 === 0 : counts(card) >= 2 ||
+          (strength === 2 && (madeHand || (flush && card.suit === flush.suit)));
+        return keep ? card : deck.pop();
+      });
+      const [opponentRank, value] = pokerRank(rival);
+      comparison = { value, text: opponentRank };
+    }
+    finish(payout, rank + '.', comparison);
   });
 
   return {
     begin() {
       deck = deck52();
       cards = deck.splice(0, 5);
+      strength = computer();
+      rival = strength === null ? null : deck.splice(0, 5);
       held = new Set();
       ended = false;
       info.textContent = 'Отметьте карты, которые хотите оставить.';

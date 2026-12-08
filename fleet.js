@@ -1,9 +1,10 @@
 export const SIDE = 8;
 export const CELLS = SIDE * SIDE;
-const LENGTHS = [4, 3, 2, 1];
+export const LENGTHS = [4, 3, 2, 1];
 export const FLEET_SIZE = LENGTHS.reduce((total, length) => total + length, 0);
 
-export function randomFleet() {
+export function randomShips() {
+  const ships = [];
   const occupied = new Set();
   for (const length of LENGTHS) {
     const placements = [];
@@ -18,9 +19,14 @@ export function randomFleet() {
       }
     }
     const placement = placements[Math.floor(Math.random() * placements.length)];
+    ships.push(placement);
     for (const cell of placement) occupied.add(cell);
   }
-  return [...occupied];
+  return ships;
+}
+
+export function randomFleet() {
+  return randomShips().flat();
 }
 
 export function newRound(round = 1) {

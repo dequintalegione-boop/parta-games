@@ -1,3 +1,4 @@
+import { difficulty, computerChallenge } from './difficulty.js';
 import { setupNetworkDurak } from './durak-lan.js';
 import { setupBlackjack, setupPoker } from './casino-cards.js';
 import { setupSectors, MAX_SECTOR_PAYOUT } from './sectors.js';
@@ -114,6 +115,44 @@ export function setupKazik(room) {
   const durakLan = () => game === 'durak' && lan();
   let busy = false;
   let cardBet = null;
+  let botPlan;
+  const opponents = new Map();
+  const cardOpponents = () => game === 'durak' || game === 'blackjack';
+  const computer = byId('kazik-computer-status');
+  let race;
+  const botLevel = difficulty('kazik', byId('kazik-rules'), {
+    visible: () => !lan() && (cardOpponents() || race?.checked),
+    change: () => { opponents.delete(game); showComputer(); render(); },
+  });
+  race = computerChallenge(botLevel.select.parentElement);
+  const scoreMatch = () => !lan() && !cardOpponents() && race.checked;
+
+  function showComputer(last = '') {
+    computer.hidden = !scoreMatch();
+    if (computer.hidden) return;
+    const match = opponents.get(game);
+    computer.textContent = last || (match
+      ? 'Вы ' + match.player + ' : ' + match.bot + ' компьютер'
+      : 'Счёт на пять раундов. ' + ['Вы начинаете с одним очком.', 'Начальный счёт 0 : 0.', 'Компьютер начинает с одним очком.'][botLevel.level()]);
+  }
+
+  function compare(player, value, text) {
+    if (!scoreMatch()) return;
+    const over = opponents.get(game);
+    const match = over && over.round < 5 ? over : {
+      player: Number(botLevel.level() === 0), bot: Number(botLevel.level() === 2), round: 0,
+    };
+    if (player > value) match.player++;
+    if (value > player) match.bot++;
+    match.round++;
+    opponents.set(game, match);
+    const outcome = match.round !== 5 ? '' : match.player === match.bot ? ' Ничья.' :
+      match.player > match.bot ? ' Вы выиграли серию.' : ' Компьютер выиграл серию.';
+    showComputer('Компьютер: ' + text + '. · Раунд ' + match.round + '/5 · Вы ' +
+      match.player + ' : ' + match.bot + ' компьютер.' + outcome);
+  }
+
+  race.addEventListener('change', () => { opponents.delete(game); botLevel.refresh(); showComputer(); });
   const upcoming = new Map();
   const views = {};
   const setups = Object.fromEntries(Object.entries(duels).map(([name, rules]) => [
@@ -123,8 +162,16 @@ export function setupKazik(room) {
     }),
   ]));
   const say = (message) => { result.textContent = message; };
-  const rocket = setupRocket({ say, changed: render, ended: () => { upcoming.delete('rocket'); prepare(); } });
-  async function finishCards(multiplier, message) {
+  const rocket = setupRocket({ say, changed: render, ended: ({ crash, player }) => {
+    if (botPlan) {
+      const value = botPlan < crash ? botPlan : 0;
+      compare(player, value, value ? 'забрал на ' + formatMultiplier(value) : 'не успел забрать');
+    }
+    botPlan = null;
+    upcoming.delete('rocket');
+    prepare();
+  } });
+  async function finishCards(multiplier, message, opponent) {
     if (!cardBet) return;
     const { id, amount, name } = cardBet;
     try {
@@ -133,6 +180,11 @@ export function setupKazik(room) {
       await recordBet(name, amount, payout, { id });
       await discardRound(id);
       say(message + (payout ? ' Выплата: ' + coins.format(payout) + ' монет.' : ' Ставка сгорела.'));
+      if (opponent) compare(multiplier, opponent.value, opponent.text);
+      else if (name === 'sectors' && botPlan) {
+        compare(multiplier, botPlan.value, botPlan.text);
+        botPlan = null;
+      }
     } catch (error) {
       say(error.message || 'Ошибка сохранения ставки.');
     } finally {
@@ -144,12 +196,12 @@ export function setupKazik(room) {
   }
 
   const durak = setupDurak(byId('durak-visual'), (outcome) => finishCards(outcome === 'win' ? 2 : outcome === 'draw' ? 1 : 0,
-    outcome === 'win' ? 'Победа!' : outcome === 'draw' ? 'Ничья.' : 'Соперник победил.'));
+    outcome === 'win' ? 'Победа!' : outcome === 'draw' ? 'Ничья.' : 'Соперник победил.'), botLevel.level);
   const networkDurak = setupNetworkDurak(room, durakLan);
   const cardTables = {
     durak: [durak, 2],
-    blackjack: [setupBlackjack(byId('blackjack-visual'), finishCards), 2.5],
-    poker: [setupPoker(byId('poker-visual'), finishCards), 250],
+    blackjack: [setupBlackjack(byId('blackjack-visual'), finishCards, botLevel.level), 2.5],
+    poker: [setupPoker(byId('poker-visual'), finishCards, () => scoreMatch() ? botLevel.level() : null), 250],
     sectors: [setupSectors(byId('sectors-visual'), finishCards), MAX_SECTOR_PAYOUT],
   };
 
@@ -187,8 +239,16 @@ export function setupKazik(room) {
       byId(settings.visual).hidden = name !== game || (name === 'durak' && durakLan());
     }
     const settings = games[game];
+    race.parentElement.hidden = lan() || cardOpponents();
+    race.disabled = busy || Boolean(cardBet) || rocket.active;
+    botLevel.select.disabled = race.disabled;
+    botLevel.refresh();
+    computer.hidden = !scoreMatch();
     byId('kazik-title').textContent = settings.name;
-    byId('kazik-rules').textContent = durakLan() ? 'Подкидной дурак вдвоём. Можно играть без ставки или на общий банк.' : lan()
+    if (game === 'blackjack') {
+      byId('kazik-rules').textContent = settings.rules.replace('Дилер берёт до 17.',
+        ['Дилер берёт до 16.', 'Дилер берёт до 17.', 'Дилер берёт до 17 и берёт ещё при мягких 17 с тузом.'][botLevel.level()]);
+    } else byId('kazik-rules').textContent = durakLan() ? 'Подкидной дурак вдвоём. Можно играть без ставки или на общий банк.' : lan()
       ? 'Оба игрока делают прогноз. Один угадавший забирает весь банк. Если угадали оба, ставки возвращаются. Если никто не угадал, банк сгорает.'
       : settings.rules;
     byId('bet-kind-wrap').hidden = !kinds[game];
@@ -251,6 +311,7 @@ export function setupKazik(room) {
   }
 
   async function spin(amount) {
+    const opponent = scoreMatch() ? Array.from({ length: 3 }, pickSymbol) : null;
     const chosen = takePrepared('slots');
     const matches = new Set(chosen).size;
     const payout = amount * (matches === 1 ? chosen[0].payout : matches === 2 ? 1 : 0);
@@ -274,9 +335,26 @@ export function setupKazik(room) {
     say(matches === 2 ? 'Пара. Ставка возвращена.' : payout
       ? 'Три символа! Выплата: ' + coins.format(payout) + ' монет.'
       : 'Совпадений нет. Ставка сгорела.');
+    if (opponent) {
+      const groups = new Set(opponent).size;
+      compare(payout / amount, groups === 1 ? opponent[0].payout : groups === 2 ? 1 : 0,
+        opponent.map(({ name }) => name).join(' · '));
+    }
+  }
+
+  function computerGuess(prediction) {
+    if (Array.isArray(prediction)) {
+      const faces = [1, 2, 3, 4, 5, 6];
+      const picked = Array.from({ length: prediction.length }, () => faces.splice(randomInt(faces.length), 1)[0]);
+      return { value: picked, label: picked.join(', ') };
+    }
+    const options = [...guess.options];
+    const option = options[randomInt(options.length)];
+    return { value: option.value, label: option.textContent };
   }
 
   async function resolveGuess(amount, prediction) {
+    const opponent = scoreMatch() ? computerGuess(prediction) : null;
     const outcome = takePrepared(game);
     let label, payout;
     if (game === 'roulette') {
@@ -303,6 +381,12 @@ export function setupKazik(room) {
       byId('coin-visual').textContent = outcome === 0 ? 'О' : 'Р';
     }
     say(label + (payout ? '. Выплата: ' + coins.format(payout) + ' монет.' : '. Ставка сгорела.'));
+    if (opponent) {
+      const value = game === 'roulette' ? rouletteMultiplier(outcome, opponent.value)
+        : game === 'dice' ? dicePayout(outcome, opponent.value, amount) / amount
+        : String(outcome) === opponent.value ? 2 : 0;
+      compare(payout / amount, value, opponent.label + (value ? ', угадал' : ', промах'));
+    }
   }
 
   function renderGuessOptions() {
@@ -335,6 +419,7 @@ export function setupKazik(room) {
     setOptions(kind, kinds[game] ?? []);
     renderGuessOptions();
     if (game === 'rocket') rocket.renderHistory();
+    showComputer();
     say('');
     render();
   });
@@ -344,6 +429,7 @@ export function setupKazik(room) {
     if (!button || busy || cardBet || rocket.active) return;
     gameModes[game] = button.dataset.rouletteMode;
     if (!lan()) say('');
+    showComputer();
     if (game === 'slots') renderGuessOptions();
     render();
   });
@@ -363,6 +449,7 @@ export function setupKazik(room) {
         }
       } else if (game === 'slots') await spin(amount);
       else if (game === 'rocket') {
+        botPlan = scoreMatch() ? [1.7, 1.45, 1.25][botLevel.level()] : null;
         const crash = takePrepared('rocket');
         await rocket.start(amount, crash);
         if (testMode) setDiagnostic('rocket', 'Падение в этом полёте: ' + formatMultiplier(crash));
@@ -372,6 +459,12 @@ export function setupKazik(room) {
         const [table, maximum] = cardTables[game];
         await reserve(id, amount, undefined, Math.ceil(amount * maximum));
         cardBet = { id, amount, name: game };
+        if (game === 'sectors' && scoreMatch()) {
+          const picked = [3, 2, 1][botLevel.level()];
+          const safe = randomInt(6) >= picked;
+          botPlan = { value: safe ? 1 + picked / 4 : 0,
+            text: safe ? 'открыл безопасных секторов — ' + picked : 'нарвался на проигрышный сектор' };
+        }
         say('');
         table.begin(game === 'durak' ? takePrepared('durak') : undefined);
       }
