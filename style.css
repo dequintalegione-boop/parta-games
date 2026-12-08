@@ -129,3 +129,104 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .diagonal { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; position: relative; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; }
 .diagonal::after { content: ""; position: absolute; width: 10px; height: 1.5px; background: currentColor; top: 3px; left: -1px; transform: rotate(-45deg); }
+.compact-card { display: flex; align-items: center; padding: 8px; }
+.game-glyph { display: grid; place-items: center; flex: 0 0 66px; height: 66px; border-radius: 12px; font-size: 1.65rem; font-weight: 800; }
+.blocks-glyph { background: #e2ebe6; color: #387663; }
+.cross-glyph { background: #f4e7d8; color: #865538; }
+.fifteen-glyph { background: #e5e9f4; color: #465e8c; }
+.checkers-glyph { background: #ede3e1; color: #794c47; }
+#room-kazik { margin-top: 12px; }
+.kazik-page { --cream: #efe7d1; --gold: #f5cd7a; --dark: #172820; }
+.kazik-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.kazik-header h1 { margin: 0; }
+.wallet { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; color: var(--green); border: 1px solid #d6e0d1; border-radius: 14px; padding: 9px 14px; background: #fff; font-size: .85rem; }
+.wallet strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.kazik-games { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 13px; }
+.kazik-game, .kazik-modes button { border: 1px solid #d8e1d6; border-radius: 10px; padding: 9px 12px; font-weight: 650; color: var(--green); background: white; }
+.kazik-game span { display: inline-block; margin-right: 4px; }
+.kazik-game[aria-pressed=true] { border-color: var(--green); background: var(--green); color: white; }
+.kazik-table { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); min-height: 390px; border-radius: 21px; overflow: hidden; background: var(--dark); color: var(--cream); }
+.kazik-stage { position: relative; display: grid; align-items: center; justify-items: center; padding: 22px; min-height: 245px; background: radial-gradient(ellipse at center, #3e634b, #1d362b 70%); overflow: hidden; }
+.kazik-stage::before { content: ""; pointer-events: none; position: absolute; inset: 14px; border: 1px solid #e8c67a30; border-radius: 15px; }
+.kazik-controls { padding: clamp(16px, 3vw, 29px); }
+.kazik-controls h2 { color: white; }
+.kazik-controls p, .kazik-controls details { margin-top: 10px; line-height: 1.5; font-size: .89rem; }
+.kazik-controls a { color: var(--gold); text-decoration: underline; }
+.kazik-controls summary { cursor: pointer; }
+.kazik-controls ul { padding-left: 20px; }
+.kazik-modes { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 14px; }
+.kazik-modes button { color: #f3ead4; background: transparent; border-color: #9eac9d; font-size: .81rem; }
+.kazik-modes button[aria-pressed=true] { background: #deebdc; color: #254533; }
+.bet-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 15px 0 10px; }
+.bet-fields label { display: grid; gap: 4px; font-size: .84rem; }
+.bet-fields input, .bet-fields select, #ttt-mode { min-height: 38px; max-width: 100%; padding: 4px 8px; border: 1px solid #b7c8b9; border-radius: 8px; color: var(--ink); background: #fbfcf8; }
+.bet-fields input { width: 110px; }
+.gold { background: var(--gold); color: #332412; }
+.gold:hover:not(:disabled) { background: #ffdb94; }
+#kazik-status { min-height: 1.5em; color: #ffe4a8; font-weight: 650; }
+.slot-machine { width: min(100%, 418px); border-radius: 21px; padding: 10px; border: 2px solid #cfa75f; background: #24332a; box-shadow: 0 14px 26px #0e2018a8; }
+.slot-window { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.slot-reel { display: grid; overflow: hidden; place-items: center; aspect-ratio: .94; border-radius: 11px; background: linear-gradient(#d6ccac, #fff5d8 22% 74%, #d6ccac); color: #3b5140; font-size: clamp(2rem, 5vw, 4rem); line-height: 1; }
+.slot-reel span { display: block; }
+.slot-machine.spinning .slot-reel:not(.stopped) span { animation: reel .16s linear infinite; }
+@keyframes reel { from { transform: translateY(-45%); opacity: .6; } to { transform: translateY(45%); opacity: .85; } }
+.slot-machine.win { box-shadow: 0 0 24px #f5cd7a99; }
+.slot-reel small { font-size: .65rem; font-weight: 700; align-self: start; text-align: center; }
+.roulette-wheel { width: min(48vw, 240px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 7px solid #ceab67; background: repeating-conic-gradient(#984445 0 10deg, #26352f 10deg 20deg); box-shadow: 0 7px 25px #0e2018ab; }
+.roulette-wheel.rolling { animation: roll .7s ease-out; }
+@keyframes roll { to { transform: rotate(360deg); } }
+.roulette-wheel span { width: 55%; aspect-ratio: 1; display: grid; place-items: center; color: #fff; background: #355844; border-radius: 50%; border: 3px solid #e1be73; font-weight: 800; font-size: clamp(1.7rem, 4vw, 3.1rem); }
+.roulette-wheel span[data-color=red] { background: #983d44; }
+.roulette-wheel span[data-color=black] { background: #202b27; }
+.dice-visual, .coin-visual { display: grid; place-items: center; font-size: 4.5rem; width: 122px; aspect-ratio: 1; border-radius: 20px; background: #fff1cd; color: #364d3c; box-shadow: 0 14px 25px #0e2018a8; }
+.coin-visual { border-radius: 50%; background: #ebc575; border: 5px double #6f562f; font-size: 2.45rem; }
+.rocket-visual { display: grid; justify-items: center; gap: 10px; color: var(--gold); }
+.rocket-mark { font-size: 3.1rem; transform: rotate(-42deg); }
+.rocket-visual.flying .rocket-mark { animation: lift .8s infinite alternate ease-in-out; }
+.rocket-visual strong { font-size: clamp(2.5rem, 7vw, 4.6rem); font-variant-numeric: tabular-nums; }
+@keyframes lift { to { transform: translate(10px, -10px) rotate(-42deg); } }
+.ttt-field, .fifteen-field { max-width: 310px; }
+.ttt-field { grid-template-columns: repeat(3, 1fr); }
+.fifteen-field { grid-template-columns: repeat(4, 1fr); }
+.ttt-field .cell, .fifteen-field .cell { font-size: clamp(1.3rem, 5vw, 2rem); }
+.fifteen-field .empty { background: #f2f4ef; }
+.ttt-field .win { background: #b7d7bb; }
+.checkers-field .cell { border-radius: 2px; }
+.checkers-field .cell.light { background: #eee5d7; }
+.checkers-field .cell.dark { background: #9c7156; }
+.checkers-field .cell.selected, .checkers-field .cell.target:hover { background: #c69c61; }
+.checkers-field .checker { width: 76%; aspect-ratio: 1; display: grid; place-items: center; font-size: 1.15rem; border-radius: 50%; border: 2px solid #536057; }
+.checker.white { background: #fbf0d7; color: #503a26; }
+.checker.black { background: #39483f; color: #fff2d6; }
+.tetris-panel { display: flex; align-items: start; flex-wrap: wrap; gap: 18px; }
+#tetris-field { display: block; background: #1f382d; border-radius: 10px; width: min(240px, 100%); height: auto; }
+.tetris-buttons { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 10px; }
+@media (max-width: 690px) {
+  .compact-card { padding: 4px; }
+  .game-glyph { flex-basis: 37px; height: 41px; font-size: 1.05rem; }
+  .compact-card .card-info { padding: 7px; }
+  .kazik-table { grid-template-columns: 1fr; }
+  .kazik-game { padding: 8px; font-size: .79rem; }
+  .topbar-inner { flex-wrap: wrap; height: auto; min-height: 61px; padding-block: 8px; }
+  nav a { padding-inline: 5px; }
+}
+.chat-panel { margin-block: 14px; }
+.chat-log { display: grid; gap: 7px; list-style: none; padding: 0; max-height: 260px; overflow-y: auto; margin: 0 0 10px; }
+.chat-log li { background: #edf2eb; border-radius: 9px; padding: 6px 10px; justify-self: start; max-width: 90%; overflow-wrap: anywhere; }
+.chat-log li.chat-own { justify-self: end; background: #deeddf; }
+.chat-log strong, .chat-log time { font-size: .73rem; color: var(--muted); }
+.chat-log time { margin-left: 8px; }
+.chat-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.chat-form label { flex: 1 1 180px; display: grid; gap: 4px; font-size: .85rem; }
+.chat-form input { width: 100%; min-height: 44px; padding: 7px 10px; border: 1px solid #b7c8b9; border-radius: 8px; background: #fbfcf8; }
+.durak-visual { position: relative; width: min(100%, 480px); text-align: center; display: grid; justify-items: center; gap: 12px; }
+.durak-info { font-size: .86rem; }
+.durak-table, .durak-hand { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; min-height: 47px; }
+.durak-table { min-height: 60px; padding: 6px; border: 1px dashed #dcca9e7a; border-radius: 9px; width: 100%; }
+.durak-pair { display: flex; align-items: start; }
+.durak-pair .card-face + .card-face { margin: 8px 0 0 -12px; }
+.card-face { display: grid; place-items: center; min-width: 31px; min-height: 42px; padding: 3px; border-radius: 5px; font-size: .93rem; font-weight: 750; color: #202c24; background: #fff3d4; border: 1px solid #d5c293; }
+.card-face.red { color: #93404b; }
+.durak-card { border: 0; padding: 0; border-radius: 5px; background: transparent; }
+.durak-card:not(:disabled) .card-face { background: white; }
+.durak-card:disabled { opacity: .63; }

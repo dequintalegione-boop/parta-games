@@ -1,7 +1,9 @@
-const CACHE = 'parta-static-v1';
+const CACHE = 'parta-static-v2';
 const HOME = new URL('./index.html', self.location).href;
 const FILES = [
   './index.html', './style.css', './app.js', './storage.js', './mines.js', './lan.js',
+  './kazik.js', './durak.js', './wallet.js', './chance.js', './roulette-duel.js', './room-chat.js',
+  './classic.js', './checkers.js', './tetris.js',
   './fleet.js', './room.js', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png',
 ].map((path) => new URL(path, self.location).href);
 

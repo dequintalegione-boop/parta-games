@@ -18,6 +18,21 @@ export function setupRoom() {
   let mode = '';
   let online = false;
   let busy = false;
+  const messageListeners = new Map();
+  const connectionListeners = new Set();
+  let lastConnection = '';
+
+  function connection() {
+    return { connected: online && channel?.readyState === 'open', id: room?.id, identity };
+  }
+
+  function notifyConnection() {
+    const next = connection();
+    const key = JSON.stringify(next);
+    if (key === lastConnection) return;
+    lastConnection = key;
+    for (const listener of connectionListeners) listener(next);
+  }
 
   function persist() {
     save('room', room);
@@ -278,6 +293,10 @@ export function setupRoom() {
       return;
     }
     if (!online) return;
+    if (message.type === 'room-data') {
+      messageListeners.get(message.topic)?.(message.payload, connection());
+      return;
+    }
     const game = room.game;
     if (message.type === 'round' && message.round === game.round + 1 && game.winner && game.rematch) {
       switchRound();
@@ -364,6 +383,9 @@ export function setupRoom() {
 
   function render() {
     byId('create-room').hidden = online;
+    byId('room-kazik').hidden = !online;
+    byId('leave-room').hidden = !online;
+    notifyConnection();
     byId('join-room').hidden = online;
     byId('create-room').disabled = busy || !window.RTCPeerConnection;
     byId('join-room').disabled = byId('create-room').disabled;
@@ -381,6 +403,8 @@ export function setupRoom() {
   byId('create-room').addEventListener('click', () => invite(false));
   byId('resume-room').addEventListener('click', () => invite(true));
   byId('join-room').addEventListener('click', showJoin);
+  byId('leave-room').addEventListener('click', () =>
+    disconnected(peer, 'Вы отключились. Комната сохранена на этом устройстве.'));
   receive.addEventListener('submit', submit);
   byId('copy-code').addEventListener('click', async () => {
     try {
@@ -432,4 +456,15 @@ export function setupRoom() {
   if (!window.RTCPeerConnection) say('Этот браузер не поддерживает прямое подключение.');
   else if (room) say('Сохранённая комната доступна на этом устройстве.');
   render();
+  return {
+    connection,
+    onConnection(listener) {
+      connectionListeners.add(listener);
+      listener(connection());
+    },
+    onMessage(topic, listener) { messageListeners.set(topic, listener); },
+    send(topic, payload) {
+      return connection().connected && send({ type: 'room-data', topic, payload });
+    },
+  };
 }
