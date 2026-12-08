@@ -54,7 +54,7 @@ export function setupChat(room) {
     panel.hidden = !connected && !messages.length;
     button.disabled = !connected;
     input.disabled = !connected;
-    status.textContent = connected ? '' : 'Подключите соперника, чтобы продолжить переписку.';
+    status.textContent = connected ? '' : 'Подключите соперника, чтобы продолжить переписку';
   });
 
   room.onMessage('chat', (text) => {
@@ -67,7 +67,7 @@ export function setupChat(room) {
     const text = input.value.trim().slice(0, MAX_LENGTH);
     if (!text) return;
     if (!room.send('chat', text)) {
-      status.textContent = 'Соединение прервано. Сообщение не отправлено.';
+      status.textContent = 'Соединение прервано. Сообщение не отправлено';
       return;
     }
     add(text, true);

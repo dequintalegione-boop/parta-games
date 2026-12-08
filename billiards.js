@@ -34,7 +34,7 @@ export function setupBilliards() {
   const wager = setupLocalWager('billiards', {
     start: reset,
     sides: () => mode.value === 'local' ? [[0, 'Игрок 1'], [1, 'Игрок 2']] : [],
-    goal: 'В тренировке забейте все шары за 15 ударов. Вдвоём ставка идёт на выбранного игрока. При ничьей ставка возвращается.',
+    goal: 'В тренировке забейте все шары за 15 ударов. Вдвоем ставка идет на выбранного игрока. При ничьей ставка возвращается',
   });
 
   function ball(x, y, color, number) {
@@ -278,9 +278,9 @@ export function setupBilliards() {
 
   function render() {
     paint();
-    const prefix = end ? (mode.value === 'solo' ? 'Тренировка окончена.' : scores[0] === scores[1] ? 'Ничья.'
-      : 'Победил игрок ' + (scores[0] > scores[1] ? '1.' : '2.')) : running ? 'Шары в движении.'
-      : mode.value === 'solo' ? 'Тренировка.' : versusBot() ? (botTurn() ? 'Ход компьютера.' : 'Ваш ход.') : 'Ход игрока ' + (player + 1) + '.';
+    const prefix = end ? (mode.value === 'solo' ? 'Тренировка окончена' : scores[0] === scores[1] ? 'Ничья'
+      : 'Победил игрок ' + (scores[0] > scores[1] ? '1' : '2')) : running ? 'Шары в движении'
+      : mode.value === 'solo' ? 'Тренировка' : versusBot() ? (botTurn() ? 'Ход компьютера' : 'Ваш ход') : 'Ход игрока ' + (player + 1);
     byId('billiards-status').textContent = prefix + ' · ' + (mode.value === 'solo' ? 'Забито ' + scores[0] : scores.join(' : '));
     hit.disabled = lock.disabled = angle.disabled = power.disabled = running || end || botTurn();
     lock.textContent = locked ? 'Изменить прицел' : 'Зафиксировать прицел';

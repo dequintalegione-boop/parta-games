@@ -19,7 +19,7 @@ export function decodeSignal(code, type) {
     if (managed && type === 'offer' && !validId(signal.manager)) throw new Error();
     return signal;
   } catch {
-    throw new Error(type === 'offer' ? 'Проверьте код приглашения.' : 'Проверьте код ответа.');
+    throw new Error(type === 'offer' ? 'Проверьте код приглашения' : 'Проверьте код ответа');
   }
 }
 
@@ -49,7 +49,7 @@ export async function collectCandidates(peer, description) {
   }
   const local = peer.localDescription;
   if (!local?.sdp.includes('a=candidate:')) {
-    throw new Error('Браузер не нашёл доступный сетевой интерфейс. Проверьте подключение к локальной сети.');
+    throw new Error('Браузер не нашел доступный сетевой интерфейс. Проверьте подключение к локальной сети');
   }
   return local;
 }

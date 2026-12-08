@@ -4,7 +4,7 @@ const choices = [
   ['×0.5', (amount) => amount / 2],
   ['+50%', (amount) => amount * 1.5],
   ['×2', (amount) => amount * 2],
-  ['Всё', (_, available) => available],
+  ['Все', (_, available) => available],
 ];
 
 export function stakeControls(input, available) {

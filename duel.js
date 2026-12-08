@@ -30,20 +30,20 @@ export function setupDuel(room, rules, render) {
       if (outcome) {
         const { number, payout } = outcome;
         message = label(number) + '. ';
-        message += payout === mine.amount ? 'Ставка возвращена.' : payout
-          ? 'Вы забрали ' + coins.format(payout) + ' монет.' : 'Ставка сгорела.';
-        if (next) message += ' Ждём соперника.';
-      } else if (!ready()) message = 'Создатель ещё выбирает исход или случайный раунд.';
-      else if (mine && theirs) message = 'Ставки приняты. Определяем общий результат.';
-      else if (mine) message = 'Ставка принята. Ждём соперника.';
-      else if (theirs) message = 'Соперник поставил ' + coins.format(theirs.amount) + ' монет.';
+        message += payout === mine.amount ? 'Ставка возвращена' : payout
+          ? 'Вы забрали ' + coins.format(payout) + ' монет' : 'Ставка сгорела';
+        if (next) message += '. Ждем соперника';
+      } else if (!ready()) message = 'Создатель еще выбирает исход или случайный раунд';
+      else if (mine && theirs) message = 'Ставки приняты. Определяем общий результат';
+      else if (mine) message = 'Ставка принята. Ждем соперника';
+      else if (theirs) message = 'Соперник поставил ' + coins.format(theirs.amount) + ' монет';
       else {
         const scenario = round.scenario;
         const summary = scenario?.weights ? 'Создатель настроил вероятности барабанов. '
           : scenario?.outcome != null ? 'Создатель задал исход раунда. ' : '';
-        message = summary + 'Сделайте прогноз и поставьте монеты.';
+        message = summary + 'Сделайте прогноз и поставьте монеты';
       }
-    } else if (mine && !outcome) message = 'Ставка сохранена. Подключитесь к той же комнате, чтобы завершить раунд.';
+    } else if (mine && !outcome) message = 'Ставка сохранена. Подключитесь к той же комнате, чтобы завершить раунд';
     render({ connected, outcome, next, waiting: !ready() || moderating || Boolean(mine && !outcome), message: error || message || undefined });
   }
 
@@ -67,7 +67,7 @@ export function setupDuel(room, rules, render) {
   }
 
   function showError(message) {
-    error = message || 'Не удалось сохранить раунд.';
+    error = message || 'Не удалось сохранить раунд';
     show();
   }
 
@@ -158,12 +158,12 @@ export function setupDuel(room, rules, render) {
     configure(outcome, weights) {
       return run(() => {
         if (!connection.connected || !connection.managed || connection.identity !== connection.starter ||
-            room.connection().moderating) throw new Error('Настройка доступна создателю подключённой комнаты.');
+            room.connection().moderating) throw new Error('Настройка доступна создателю подключенной комнаты');
         if (round.scenario || round.mine || round.theirs || round.outcome) {
-          throw new Error('Текущий раунд уже настроен. Завершите его и настройте следующий.');
+          throw new Error('Текущий раунд уже настроен. Завершите его и настройте следующий');
         }
         const scenario = { outcome, weights };
-        if (!validScenario(scenario)) throw new Error('Выберите допустимый исход или распределение вероятностей.');
+        if (!validScenario(scenario)) throw new Error('Выберите допустимый исход или распределение вероятностей');
         round.scenario = scenario;
         store();
         sync();
@@ -172,7 +172,7 @@ export function setupDuel(room, rules, render) {
     bet(amount, color) {
       return run(async () => {
         if (!ready() || !connection.connected || room.connection().moderating || round.mine || !validStake(amount) || !valid(color)) {
-          throw new Error('Проверьте ставку и подключение к комнате.');
+          throw new Error('Проверьте ставку и подключение к комнате');
         }
         error = '';
         const mine = { amount, color, secret: crypto.randomUUID(), funded: false };

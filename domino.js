@@ -41,7 +41,7 @@ export function setupDomino() {
   const wager = setupLocalWager('domino', {
     start: () => start(!nextRound),
     sides: () => versusBot() ? [] : Array.from({ length: Number(count.value) }, (_, index) => [index, playerName(index)]),
-    goal: 'Победа выбранного игрока даёт двойную ставку. При ничьей ставка возвращается.',
+    goal: 'Победа выбранного игрока дает двойную ставку. При ничьей ставка возвращается',
   });
 
   function start(resetScores) {
@@ -136,13 +136,13 @@ export function setupDomino() {
     const least = Math.min(...points);
     const winners = blocked ? points.flatMap((sum, index) => sum === least ? [index] : []) : [turn];
     if (winners.length > 1) {
-      outcome = 'Рыба. Ничья.';
+      outcome = 'Рыба. Ничья';
       void recordGame({ game: 'domino', result: 'draw', ...wager.finish('draw') });
     } else {
       const winning = winners[0];
       const award = points.reduce((sum, value) => sum + value, 0) - points[winning];
       scores[winning] += award;
-      outcome = (blocked ? 'Рыба. ' : '') + (versusBot() && winning === 0 ? 'Вы победили.' : 'Победил ' + playerName(winning).toLowerCase() + '.') + ' Очки за раунд: ' + award + '.';
+      outcome = (blocked ? 'Рыба. ' : '') + (versusBot() && winning === 0 ? 'Вы победили.' : 'Победил ' + playerName(winning).toLowerCase() + '.') + ' Очки за раунд: ' + award;
       void recordGame({ game: 'domino', result: versusBot() && winning === 1 ? 'loss' : 'win', ...wager.finish((target) => Number(target || '0') === winning ? 'win' : 'loss') });
     }
     selected = null;

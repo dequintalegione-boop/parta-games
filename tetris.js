@@ -34,7 +34,7 @@ export function setupTetris() {
   let state = 'idle';
   let best = read('tetris-best') ?? 0;
   const wager = setupLocalWager('tetris', {
-    start: begin, goal: 'Соберите хотя бы 5 линий за партию, чтобы получить двойную ставку.',
+    start: begin, goal: 'Соберите хотя бы 5 линий за партию, чтобы получить двойную ставку',
   });
 
   function highScore() {
@@ -138,7 +138,7 @@ export function setupTetris() {
     }
     if (testMode) {
       const queued = bag.slice(-3).reverse().map((index) => 'IJLOSTZ'[index]).join(' · ');
-      setDiagnostic('tetris', queued ? 'Очередь фигур: ' + queued : 'Новый набор фигур появится при следующем ходе.');
+      setDiagnostic('tetris', queued ? 'Очередь фигур: ' + queued : 'Новый набор фигур появится при следующем ходе');
     }
     const label = { idle: 'Начните игру. ', paused: 'Пауза. ', over: 'Игра окончена. ' }[state] ?? '';
     const description = label + 'Очки: ' + points + ' · Линии: ' + lines + ' · Рекорд: ' + best;

@@ -26,7 +26,6 @@ button:disabled { cursor: default; }
 .topbar-actions:not(:has(> :not([hidden]))) { display: none; }
 .brand { display: inline-flex; align-items: center; font-size: 30px; font-weight: 850; letter-spacing: -.075em; }
 .brand-icon { display: grid; place-items: center; margin-right: 10px; height: 35px; width: 35px; border-radius: 11px; color: white; background: var(--green); font-size: 23px; line-height: 1; letter-spacing: 0; }
-.brand-dot { color: #628a6d; }
 nav { display: flex; gap: 4px; margin-inline: auto; }
 nav a { padding: 8px 14px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: .88rem; }
 nav a[aria-current] { color: var(--green); background: #e8eee6; }
@@ -423,7 +422,7 @@ button.domino-piece { touch-action: none; cursor: grab; }
 #mine-count { inline-size: 4.5rem; }
 :is(#mine-size,#mine-count,#snake-edges) { font: inherit; color: var(--ink); background: var(--field-bg); border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; }
 
-.fleet-editor { margin-bottom: 8px; }
+.fleet-editor { margin-bottom: 14px; }
 .fleet-editor form { margin-bottom: 7px; }
 .fleet-editor input { border: 1px solid var(--line); background: var(--field-bg); color: var(--ink); padding: 5px 7px; border-radius: 6px; max-width: 100%; }
 .fleet-pieces .button { padding: 4px 8px; min-height: 34px; }
@@ -465,3 +464,11 @@ button.domino-piece { touch-action: none; cursor: grab; }
 .mine-field-wrap { overflow: auto; padding: 5px; }
 #mine-field { min-width: calc(var(--mine-size, 9) * 19px); }
 #tank-partner-controls { padding-top: 8px; border-top: 1px solid var(--line); }
+
+.fleet-tools .button { min-height: 36px; }
+.fleet-notice { min-height: 1.35em; }
+.fleet .ship[data-hull="1"] { background: #92aece; }
+.fleet .ship[data-hull="2"] { background: #c9ab7f; }
+.fleet .fleet-buffer { outline: 1px dashed #578b76; outline-offset: -2px; }
+.fleet .cell.fleet-preview { background: #e6bb68; }
+.fleet .cell.fleet-invalid { background: #efb6ae; box-shadow: inset 0 0 0 2px #a5433d; }

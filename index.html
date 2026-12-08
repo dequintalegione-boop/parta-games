@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f2">
-  <meta name="description" content="Сапёр и Морской бой в браузере">
+  <meta name="description" content="Сапер и Морской бой в браузере">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
@@ -14,7 +14,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">▦</span> парта<span class="brand-dot">.</span></a>
+      <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">▦</span> парта</a>
       <nav aria-label="Основное меню">
         <a href="#home" data-nav="home">Главная</a>
         <a href="#room" data-nav="room">Комната</a>
@@ -31,11 +31,11 @@
     <section id="home" data-page>
       <div class="hero">
         <div class="hero-content">
-          <h1>Пора сделать<br><em>перерыв.</em></h1>
-          <p>Открой игру для себя или позови друга<br class="desktop-break"> в комнату по локальной сети.</p>
+          <h1>Пора сделать <em>перерыв</em></h1>
+          <p>Открой игру для себя или позови друга<br class="desktop-break"> в комнату по локальной сети</p>
           <div class="actions">
             <a class="button primary" href="#mines">Играть одному <span class="diagonal" aria-hidden="true"></span></a>
-            <a class="button outline" href="#room">Играть вдвоём <span class="diagonal" aria-hidden="true"></span></a>
+            <a class="button outline" href="#room">Играть вдвоем <span class="diagonal" aria-hidden="true"></span></a>
             <a class="button outline" href="#kazik">В Казик <span class="diagonal" aria-hidden="true"></span></a>
           </div>
         </div>
@@ -47,14 +47,14 @@
       <div class="catalog">
         <a class="game-card" href="#mines">
           <div class="card-art mines-art" aria-hidden="true"><div class="mini-board"></div></div>
-          <div class="card-info"><div><p class="mode">Соло</p><h3>Сапёр</h3><p>Открой поле, обходя мины.</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
+          <div class="card-info"><div><p class="mode">Соло</p><h3>Сапер</h3><p>Открой поле, обходя мины</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
         </a>
         <a class="game-card" href="#room">
           <div class="card-art sea-art" aria-hidden="true"><div class="mini-sea"></div></div>
-          <div class="card-info"><div><p class="mode">Против компьютера · 2 игрока</p><h3>Морской бой</h3><p>Найди и потопи корабли соперника.</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
+          <div class="card-info"><div><p class="mode">Против компьютера · 2 игрока</p><h3>Морской бой</h3><p>Найди и потопи корабли соперника</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
         </a>
         <a class="game-card" href="#snake"><div class="card-art"><img alt="" src="./assets/covers/snake.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло</p><h3>Змейка</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
-        <a class="game-card" href="#moon-flight"><div class="card-art"><img alt="" src="./assets/covers/moon-flight.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло</p><h3>Звёздный вираж</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
+        <a class="game-card" href="#moon-flight"><div class="card-art"><img alt="" src="./assets/covers/moon-flight.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло</p><h3>Звездный вираж</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
         <a class="game-card" href="#cloud-tower"><div class="card-art"><img alt="" src="./assets/covers/cloud-tower.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло</p><h3>Облачная вышка</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
         <a class="game-card" href="#tetris"><div class="card-art"><img alt="" src="./assets/covers/tetris.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло</p><h3>Тетрис</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
         <a class="game-card" href="#ttt"><div class="card-art"><img alt="" src="./assets/covers/ttt.webp" width="480" height="160"></div><div class="card-info"><div><p class="mode">Соло · 2 игрока</p><h3>Крестики-нолики</h3></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div></a>
@@ -68,7 +68,7 @@
     </section>
     <section id="mines" class="game-page" data-page hidden>
       <a class="back" href="#home">← К играм</a>
-      <h1>Сапёр</h1>
+      <h1>Сапер</h1>
       <div class="panel">
         <div class="game-toolbar">
           <p id="mines-status" role="status"></p>
@@ -79,8 +79,8 @@
             <button type="button" class="button primary" id="new-mines">Новая игра</button>
           </div>
         </div>
-        <div class="mine-field-wrap"><div role="group" id="mine-field" class="field mines-field" aria-label="Поле сапёра"></div></div>
-        <p class="hint">Флаг можно поставить правой кнопкой мыши или включить режим флагов.</p>
+        <div class="mine-field-wrap"><div role="group" id="mine-field" class="field mines-field" aria-label="Поле сапера"></div></div>
+        <p class="hint">Флаг можно поставить правой кнопкой мыши или включить режим флагов</p>
       </div>
     </section>
     <section id="room" class="game-page" data-page hidden>
@@ -101,7 +101,7 @@
       </details>
       <div class="panel" id="connection">
         <h2 id="room-title">Комната</h2>
-        <p class="hint">Подключите два устройства к одной локальной сети. Обменяйтесь приглашением и ответом, чтобы начать игру.</p>
+        <p class="hint">Подключите два устройства к одной локальной сети. Обменяйтесь приглашением и ответом, чтобы начать игру</p>
         <div class="actions connection-actions">
           <button type="button" class="button primary" id="create-room">Создать комнату</button>
           <button type="button" class="button outline" id="join-room">По приглашению</button>
@@ -125,12 +125,12 @@
           <label for="signal-in" id="signal-input-label"></label>
           <textarea id="signal-in" rows="3" required maxlength="64000"></textarea>
           <label id="join-password-wrap" hidden>Пароль комнаты<input id="join-password" type="password" maxlength="128" autocomplete="current-password"></label>
-          <label id="join-managed-wrap" class="inline-choice" hidden><input id="join-managed" type="checkbox"> Я согласен: создатель может менять монеты этой комнаты, задавать исходы раундов и смотреть мой флот.</label>
+          <label id="join-managed-wrap" class="inline-choice" hidden><input id="join-managed" type="checkbox"> Я согласен: создатель может менять монеты этой комнаты, задавать исходы раундов и смотреть мой флот</label>
           <label class="file-label">Или выберите файл <input type="file" id="load-code" accept=".txt,text/plain"></label>
           <button type="submit" class="button primary" id="submit-code"></button>
         </form>
         <p id="published-room-code" class="hint published-code" hidden></p>
-        <p class="room-status" id="room-status" role="status">Комната пока не подключена.</p>
+        <p class="room-status" id="room-status" role="status">Комната пока не подключена</p>
         <a id="room-training-link" href="#profile" class="button outline" hidden>Тренировочное поле в профиле</a>
         <a id="room-kazik" href="#kazik" class="button outline" hidden>Перейти в Казик</a>
       </div>
@@ -143,14 +143,14 @@
           <div class="actions">
             <button type="button" class="button outline" id="shuffle">Перемешать флот</button>
             <button type="button" class="button primary" id="ready">Готов к бою</button>
-            <button type="button" class="button primary" id="rematch" hidden>Сыграть ещё</button>
+            <button type="button" class="button primary" id="rematch" hidden>Сыграть еще</button>
           </div>
         </div>
         <div class="fleets">
           <div><h3>Мой флот</h3><div role="group" id="own-fleet" class="field fleet" aria-label="Мой флот"></div></div>
           <div><h3>Поле соперника</h3><div role="group" id="enemy-fleet" class="field fleet" aria-label="Поле соперника"></div></div>
         </div>
-        <p class="hint">Поле 8 × 8. Состав и расстановку можно изменить перед готовностью. После каждого выстрела ход переходит сопернику.</p>
+        <p class="hint">Поле 8 × 8. Состав и расстановку можно изменить перед готовностью. После каждого выстрела ход переходит сопернику</p>
       </div>
     </section>
     <section id="sea-bot" class="game-page" data-page hidden>
@@ -167,7 +167,7 @@
           <div><h3>Мой флот</h3><div role="group" id="sea-bot-own" class="field fleet" aria-label="Мой флот"></div></div>
           <div><h3>Поле компьютера</h3><div role="group" id="sea-bot-enemy" class="field fleet" aria-label="Поле компьютера"></div></div>
         </div>
-        <p class="hint">Вы стреляете первым. После каждого выстрела ход переходит сопернику. Квадрат отмечает потопленный корабль.</p>
+        <p class="hint">Вы стреляете первым. После каждого выстрела ход переходит сопернику. Квадрат отмечает потопленный корабль</p>
       </div>
     </section>
     <section id="kazik" class="game-page kazik-page" data-page hidden>
@@ -194,7 +194,7 @@
           </div>
           <div id="roulette-visual" class="roulette-visual" hidden><div class="roulette-wheel"><canvas id="roulette-board" width="420" height="420" aria-hidden="true"></canvas><output id="roulette-number">–</output></div></div>
           <div id="dice-visual" class="dice-visual" aria-hidden="true" hidden></div>
-          <div id="coin-visual" class="coin-visual" aria-hidden="true" hidden><div class="coin-disk"><span>Орёл<strong aria-hidden="true">◆</strong></span><span>Решка<strong>1</strong></span></div></div>
+          <div id="coin-visual" class="coin-visual" aria-hidden="true" hidden><div class="coin-disk"><span>Орел<strong aria-hidden="true">◆</strong></span><span>Решка<strong>1</strong></span></div></div>
           <div id="durak-visual" class="durak-visual" hidden>
             <p class="durak-info">Подкидной дурак · 36 карт</p>
             <div role="group" class="durak-table" aria-label="Карты на столе"></div>
@@ -218,7 +218,7 @@
             <p class="card-game-status"></p><div role="group" class="house-hand card-line" aria-label="Карты дилера"></div>
             <div role="group" class="player-hand card-line" aria-label="Твои карты"></div>
             <div class="actions card-actions" hidden>
-              <button type="button" class="button gold card-hit">Ещё карту</button>
+              <button type="button" class="button gold card-hit">Еще карту</button>
               <button type="button" class="button outline card-stand">Остановиться</button>
             </div>
           </div>
@@ -249,7 +249,7 @@
           <p id="kazik-rules"></p>
           <div role="group" id="roulette-modes" class="kazik-modes" aria-label="Режим ставки" hidden>
             <button type="button" data-roulette-mode="solo" aria-pressed="true">Соло</button>
-            <button type="button" data-roulette-mode="lan" aria-pressed="false">Вдвоём по сети</button>
+            <button type="button" data-roulette-mode="lan" aria-pressed="false">Вдвоем по сети</button>
           </div>
           <p id="roulette-link" hidden><a href="#room">Подключить соперника в комнате</a></p>
           <form id="bet-form">
@@ -263,6 +263,9 @@
             <div class="bet-fields" id="plinko-settings" hidden>
               <label>Шариков <input id="plinko-count" type="number" min="1" max="1000" step="1" value="1" inputmode="numeric"></label>
               <label>Размер <select id="plinko-size"><option value="6">Маленький</option><option value="10" selected>Средний</option><option value="16">Большой</option></select></label>
+              <label>Скорость падения <select id="plinko-speed">
+                <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option>
+              </select></label>
               <p id="plinko-total"></p>
             </div>
             <fieldset id="dice-picks" hidden><legend>Грани кубика</legend><div class="dice-picks"></div></fieldset>
@@ -291,7 +294,7 @@
             <button class="button outline" data-tetris="right" type="button" aria-label="Вправо">→</button>
             <button class="button outline" data-tetris="rotate" type="button">Повернуть</button>
             <button class="button outline" data-tetris="drop" type="button">Уронить</button>
-          </div><p class="hint">Стрелки для движения, ↑ для поворота, пробел для сброса. P — пауза.</p>
+          </div><p class="hint">Стрелки для движения, ↑ для поворота, пробел для сброса. P — пауза</p>
         </div>
       </div>
     </section>
@@ -299,7 +302,7 @@
       <a class="back" href="#home">← К играм</a><h1>Крестики-нолики</h1>
       <div class="panel">
         <div class="game-toolbar"><p id="ttt-status" role="status"></p>
-          <div class="actions"><label>Режим <select id="ttt-mode"><option value="bot">Против компьютера</option><option value="local">Вдвоём на одном экране</option><option value="lan">По локальной сети</option></select></label>
+          <div class="actions"><label>Режим <select id="ttt-mode"><option value="bot">Против компьютера</option><option value="local">Вдвоем на одном экране</option><option value="lan">По локальной сети</option></select></label>
           <button type="button" class="button primary" id="new-ttt">Новая игра</button></div>
         </div><p id="ttt-lan" class="hint" hidden><a href="#room">Подключить соперника в комнате</a></p><div role="group" id="ttt-field" class="field ttt-field" aria-label="Поле крестиков-ноликов"></div>
       </div>
@@ -309,7 +312,7 @@
       <div class="panel">
         <div class="game-toolbar"><p id="fifteen-status" role="status"></p><button type="button" class="button primary" id="new-fifteen">Перемешать</button></div>
         <div role="group" id="fifteen-field" class="field fifteen-field" aria-label="Поле пятнашек"></div>
-        <p class="hint">Расположите числа по порядку, оставив пустую клетку в правом нижнем углу.</p>
+        <p class="hint">Расположите числа по порядку, оставив пустую клетку в правом нижнем углу</p>
       </div>
     </section>
     <section id="checkers" class="game-page" data-page hidden>
@@ -318,7 +321,7 @@
         <div class="game-toolbar"><p id="checkers-status" role="status"></p><div class="actions"><label>Режим <select id="checkers-mode"><option value="local">На одном экране</option><option value="lan">По локальной сети</option><option value="bot">Против компьютера</option></select></label><button type="button" class="button primary" id="new-checkers">Новая игра</button></div></div>
         <p id="checkers-lan" class="hint" hidden><a href="#room">Подключить соперника в комнате</a></p>
         <div role="group" id="checkers-field" class="field fleet checkers-field" aria-label="Шашечная доска"></div>
-        <p class="hint">Взятия обязательны, простые шашки могут бить назад, дамки ходят по всей диагонали.</p>
+        <p class="hint">Взятия обязательны, простые шашки могут бить назад, дамки ходят по всей диагонали</p>
       </div>
     </section>
     <section id="chess" class="game-page" data-page hidden>
@@ -353,7 +356,7 @@
           <div role="group" id="domino-line" class="domino-strip" aria-label="Цепочка домино"></div>
           <div class="domino-edge" data-domino-edge="right">Правый край</div>
         </div>
-        <p class="hint">Перетащите костяшку к подходящему краю или выберите её нажатием.</p>
+        <p class="hint">Перетащите костяшку к подходящему краю или выберите ее нажатием</p>
         <div class="actions"><button type="button" class="button outline" id="domino-reveal">Показать свою руку</button>
           <button type="button" class="button outline" id="domino-draw" hidden>Взять из базара</button>
           <button type="button" class="button outline" id="domino-pass" hidden>Пропустить ход</button></div>
@@ -366,7 +369,7 @@
       <a class="back" href="#home">← К играм</a><h1>Бильярд</h1>
       <div class="panel">
         <div class="game-toolbar"><p id="billiards-status" role="status"></p>
-          <div class="actions"><label>Режим <select id="billiards-mode"><option value="solo">Тренировка</option><option value="local">Вдвоём на одном экране</option><option value="bot">Против компьютера</option></select></label>
+          <div class="actions"><label>Режим <select id="billiards-mode"><option value="solo">Тренировка</option><option value="local">Вдвоем на одном экране</option><option value="bot">Против компьютера</option></select></label>
           <button type="button" class="button primary" id="new-billiards">Новая игра</button></div>
         </div>
         <canvas id="billiards-field" tabindex="0" width="720" height="390" aria-label="Бильярдный стол"></canvas>
@@ -377,7 +380,7 @@
           <button type="button" class="button primary" id="billiards-hit">Ударить</button>
         </div>
         <label class="game-option"><input id="billiards-guide" type="checkbox"> Расширенные подсказки</label>
-        <p class="hint">Наведите указатель и нажмите на стол, чтобы зафиксировать угол. Повторное нажатие снимает фиксацию. Потяните кий назад и отпустите, чтобы ударить. Силу также меняет колесо, а пробел выполняет удар, когда поле в фокусе. Вдвоём забитый шар приносит очко и оставляет ход игроку. Побеждает набравший больше очков.</p>
+        <p class="hint">Наведите указатель и нажмите на стол, чтобы зафиксировать угол. Повторное нажатие снимает фиксацию. Потяните кий назад и отпустите, чтобы ударить. Силу также меняет колесо, а пробел выполняет удар, когда поле в фокусе. Вдвоем забитый шар приносит очко и оставляет ход игроку. Побеждает набравший больше очков</p>
       </div>
     </section>
     <section id="snake" class="game-page" data-page hidden>
@@ -398,7 +401,7 @@
       </div>
     </section>
     <section id="moon-flight" class="game-page" data-page hidden>
-      <a class="back" href="#home">← К играм</a><h1>Звёздный вираж</h1>
+      <a class="back" href="#home">← К играм</a><h1>Звездный вираж</h1>
       <div class="panel arcade-panel">
         <div class="game-toolbar">
           <div><p class="arcade-score"></p><p class="hint arcade-status" role="status"></p></div>
@@ -407,11 +410,11 @@
             <button type="button" class="button outline arcade-pause">Пауза</button>
           </div>
         </div>
-        <canvas tabindex="0" width="800" height="460" aria-label="Поле Звёздного виража"></canvas>
+        <canvas tabindex="0" width="800" height="460" aria-label="Поле Звездного виража"></canvas>
         <div class="actions arcade-input">
           <button type="button" class="button outline" data-arcade-action="lift">Подняться</button>
         </div>
-        <p class="hint">Пробел, стрелка вверх или касание поднимают корабль. Пролёт через зелёные ворота даёт 1 очко, через движущиеся янтарные — 2. Каждые четыре ворот открывают новый уровень: скорость растёт, а проёмы сужаются.</p>
+        <p class="hint">Пробел, стрелка вверх или касание поднимают корабль. Пролет через зеленые ворота дает 1 очко, через движущиеся янтарные — 2. Каждые четыре ворот открывают новый уровень: скорость растет, а проемы сужаются</p>
       </div>
     </section>
     <section id="cloud-tower" class="game-page" data-page hidden>
@@ -429,7 +432,7 @@
           <button type="button" class="button outline" data-arcade-action="left">← Влево</button>
           <button type="button" class="button outline" data-arcade-action="right">Вправо →</button>
         </div>
-        <p class="hint">Робот прыгает сам. Удерживайте стрелку или край поля, чтобы направлять его. Фиолетовые платформы движутся, оранжевые подбрасывают выше, а платформы с трещиной рассыпаются после прыжка.</p>
+        <p class="hint">Робот прыгает сам. Удерживайте стрелку или край поля, чтобы направлять его. Фиолетовые платформы движутся, оранжевые подбрасывают выше, а платформы с трещиной рассыпаются после прыжка</p>
       </div>
     </section>
     <section id="tank-arena" class="game-page" data-page hidden>
@@ -439,7 +442,7 @@
           <div><p id="tank-score"></p><p id="tank-status" class="hint" role="status"></p></div>
           <div class="actions">
             <label>Карта <select id="tank-map"><option value="yard">Мятный двор</option><option value="maze">Сумеречный лабиринт</option><option value="crossing">Янтарная переправа</option></select></label>
-            <label>Бой <select id="tank-match"><option value="duel">Дуэль</option><option value="boss">Босс</option><option value="swarm">Против четырёх ботов</option><option value="team">Вдвоём против двух ботов</option><option value="flag">Захват флага</option></select></label>
+            <label>Бой <select id="tank-match"><option value="duel">Дуэль</option><option value="boss">Босс</option><option value="swarm">Против четырех ботов</option><option value="team">Вдвоем против двух ботов</option><option value="flag">Захват флага</option></select></label>
             <label>Управление <select id="tank-mode"><option value="spin">Одна кнопка</option><option value="manual">Ручное</option></select></label>
             <button type="button" class="button primary" id="tank-start">Начать</button>
             <button type="button" class="button outline" id="tank-pause" disabled>Пауза</button>
@@ -449,7 +452,7 @@
         <div class="actions tank-input" id="tank-spin-controls"><button type="button" class="button outline" data-tank-action="spin">Движение и выстрел</button></div>
         <div class="actions tank-input" id="tank-manual-controls" hidden>
           <button type="button" class="button outline" data-tank-action="left" aria-label="Влево">←</button>
-          <button type="button" class="button outline" data-tank-action="up" aria-label="Вперёд">↑</button>
+          <button type="button" class="button outline" data-tank-action="up" aria-label="Вперед">↑</button>
           <button type="button" class="button outline" data-tank-action="down" aria-label="Назад">↓</button>
           <button type="button" class="button outline" data-tank-action="right" aria-label="Вправо">→</button>
           <button type="button" class="button primary" data-tank-action="fire">Огонь</button>
@@ -473,16 +476,16 @@
       </div>
       <div class="panel profile-panel">
         <h2>История игр</h2>
-        <p id="profile-empty" class="hint">Здесь появятся завершённые партии и раунды.</p>
-        <ol id="profile-history" class="profile-history" aria-label="Последние завершённые игры"></ol>
+        <p id="profile-empty" class="hint">Здесь появятся завершенные партии и раунды</p>
+        <ol id="profile-history" class="profile-history" aria-label="Последние завершенные игры"></ol>
       </div>
       <details class="panel profile-panel" id="profile-settings">
         <summary>Настройки</summary>
         <label class="game-option">Тема <select id="app-theme">
-          <option value="light">Светлая</option><option value="dark">Тёмная</option>
+          <option value="light">Светлая</option><option value="dark">Темная</option>
         </select></label>
         <div id="test-settings" hidden>
-          <p>Песочница использует отдельный баланс и отдельную историю.</p>
+          <p>Песочница использует отдельный баланс и отдельную историю</p>
           <div id="test-profile-controls"></div>
           <form id="test-add-coins" class="test-form">
             <label>Тестовые монеты<input id="test-coins" type="number" min="1" step="1" value="1000" required></label>
@@ -492,8 +495,8 @@
           <form id="test-odds" class="test-form">
             <label data-test-game="roulette">Рулетка, 0–36<input name="roulette" type="number" min="0" max="36" step="1" placeholder="Случайно"></label>
             <label data-test-game="dice">Кубик, 1–6<input name="dice" type="number" min="1" max="6" step="1" placeholder="Случайно"></label>
-            <label data-test-game="coin">Монетка<select name="coin"><option value="">Случайно</option><option value="0">Орёл</option><option value="1">Решка</option></select></label>
-            <label data-test-game="slots">Слоты<select name="slots"><option value="">Случайно</option><option value="0">Проигрыш</option><option value="1">Пара</option><option value="2">Три семёрки</option></select></label>
+            <label data-test-game="coin">Монетка<select name="coin"><option value="">Случайно</option><option value="0">Орел</option><option value="1">Решка</option></select></label>
+            <label data-test-game="slots">Слоты<select name="slots"><option value="">Случайно</option><option value="0">Проигрыш</option><option value="1">Пара</option><option value="2">Три семерки</option></select></label>
             <label data-test-game="rocket">Падение «Ракетки»<input name="rocket" type="number" min="1.02" max="100" step="0.01" placeholder="Случайно"></label>
             <label data-test-game="durak">«Дурак»<select name="durak"><option value="">Случайно</option><option value="1">Козыри на старте</option></select></label>
             <label data-test-game="slots">Барабан 1<select name="slot1"></select></label>
@@ -508,7 +511,7 @@
           <div role="group" id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" role="button" tabindex="0">Версия игры 1.0</span>
+        <span id="game-version" role="button" tabindex="0">Версия игры 1.1</span>
       </details>
       <dialog id="test-dialog" class="panel" aria-labelledby="test-dialog-title">
         <h2 id="test-dialog-title">Тестовый режим</h2>
@@ -546,7 +549,7 @@
       </form>
       <p class="hint wager-funds"></p>
       <p class="wager-status" role="status"></p>
-      <button type="button" class="button outline wager-retry" hidden>Повторить расчёт</button>
+      <button type="button" class="button outline wager-retry" hidden>Повторить расчет</button>
     </details>
   </template>
   <template id="net-wager-template">
@@ -560,7 +563,7 @@
         <button type="button" class="button primary wager-accept" hidden>Принять ставку</button>
         <button type="button" class="button outline wager-decline" hidden>Играть без ставки</button>
         <button type="button" class="button outline wager-withdraw" hidden>Отозвать предложение</button>
-        <button type="button" class="button outline wager-retry" hidden>Повторить расчёт</button>
+        <button type="button" class="button outline wager-retry" hidden>Повторить расчет</button>
       </div>
       <p class="hint wager-funds"></p>
       <p class="wager-status" role="status"></p>
@@ -580,7 +583,7 @@
   <template id="room-admin-template">
     <section class="panel room-admin" aria-label="Управляемая комната" hidden>
       <h2>Управляемая комната</h2>
-      <p class="hint">Монеты принадлежат этой комнате. Создатель может менять баланс, задавать исход перед ставками и запрашивать показ флота.</p>
+      <p class="hint">Монеты принадлежат этой комнате. Создатель может менять баланс, задавать исход перед ставками и запрашивать показ флота</p>
       <p id="managed-balances" aria-live="polite"></p>
       <details id="room-admin-tools" hidden>
         <summary>Управление</summary>
@@ -609,7 +612,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Версия 1.0</span></footer>
+  <footer><span>Парта</span><span>Версия 1.1</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

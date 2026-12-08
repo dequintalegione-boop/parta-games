@@ -20,7 +20,7 @@ export function setupSnake() {
   const edges = document.getElementById('snake-edges');
   let body, food, direction, next, timer, mode, score, strength, wrap;
   let best = read('snake-best') ?? 0;
-  const wager = setupLocalWager('snake', { start: begin, goal: 'Соберите хотя бы 10 ягод за игру, чтобы получить двойную ставку.' });
+  const wager = setupLocalWager('snake', { start: begin, goal: 'Соберите хотя бы 10 ягод за игру, чтобы получить двойную ставку' });
 
   function placeFood(snake = body) {
     const free = Array.from({ length: SIDE * SIDE }, (_, index) => index).filter((index) => !snake.includes(index));

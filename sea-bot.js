@@ -1,5 +1,5 @@
 import { setupFleetEditor } from './fleet-editor.js';
-import { CELLS, SIDE, LENGTHS, randomShips } from './fleet.js';
+import { CELLS, SIDE, LENGTHS, randomShips, surrounding } from './fleet.js';
 import { difficulty, pick } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { recordGame } from './profile.js';
@@ -10,7 +10,9 @@ const neighbors = (cell) => [cell - SIDE, cell + SIDE, cell % SIDE ? cell - 1 : 
 const buildFleet = (lengths = LENGTHS) => ({ ships: randomShips(lengths), shots: new Map() });
 
 function chooseShot(shots, lengths, sunk, level) {
-  const open = squares.filter((index) => !shots.has(index));
+  const sunkCells = [...shots.keys()].filter((index) => shots.get(index) === 'sunk');
+  const blocked = level ? surrounding(sunkCells) : new Set();
+  const open = squares.filter((index) => !shots.has(index) && !blocked.has(index));
   if (!level) return pick(open);
   const hits = [...shots.keys()].filter((index) => shots.get(index) === 'hit');
   const adjacent = open.filter((index) => neighbors(index).some((cell) => shots.get(cell) === 'hit'));
@@ -24,7 +26,7 @@ function chooseShot(shots, lengths, sunk, level) {
       for (const stride of length === 1 ? [1] : [1, SIDE]) {
         if ((stride === 1 ? first % SIDE : Math.floor(first / SIDE)) + length > SIDE) continue;
         const cells = Array.from({ length }, (_, step) => first + step * stride);
-        if (cells.some((cell) => ['miss', 'sunk'].includes(shots.get(cell)))) continue;
+        if (cells.some((cell) => blocked.has(cell) || shots.get(cell) === 'miss')) continue;
         const count = cells.filter((cell) => shots.get(cell) === 'hit').length;
         if (hits.length && !count) continue;
         for (const cell of cells) density[cell] += 1 + count ** 2 * 20;
@@ -44,7 +46,7 @@ export function setupSeaBot() {
   let own, enemy, phase, timer, level;
   const settings = difficulty('sea-bot', shuffle);
   const wager = setupLocalWager('sea-bot', { start: () => begin(),
-    goal: 'Потопите флот компьютера, чтобы получить двойную ставку.' });
+    goal: 'Потопите флот компьютера, чтобы получить двойную ставку' });
 
   function makeField(name) {
     return squares.map((index) => {
@@ -79,8 +81,8 @@ export function setupSeaBot() {
     start.textContent = phase === 'ready' ? 'Начать бой' : 'Новая игра';
     shuffle.disabled = phase !== 'ready';
     settings.select.disabled = phase === 'player' || phase === 'bot';
-    status.textContent = { ready: 'Флот готов к бою.', player: 'Ваш ход.', bot: 'Компьютер выбирает клетку.',
-      win: 'Вы потопили флот компьютера!', loss: 'Компьютер потопил ваш флот.' }[phase];
+    status.textContent = { ready: 'Флот готов к бою', player: 'Ваш ход', bot: 'Компьютер выбирает клетку',
+      win: 'Вы потопили флот компьютера!', loss: 'Компьютер потопил ваш флот' }[phase];
   }
 
   function begin() {

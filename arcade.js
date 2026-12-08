@@ -29,10 +29,10 @@ export function setupArcade(id, { create, step, paint, scoreLabel, goal, target,
   let lastFrame, accumulator;
   const wager = setupLocalWager(id, { start: begin, goal });
   const stateText = {
-    idle: 'Готово к старту.',
-    running: 'Игра идёт.',
-    paused: 'Пауза.',
-    over: 'Игра окончена.',
+    idle: 'Готово к старту',
+    running: 'Игра идет',
+    paused: 'Пауза',
+    over: 'Игра окончена',
   };
 
   function draw() {

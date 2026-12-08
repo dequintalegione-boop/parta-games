@@ -18,9 +18,9 @@ export function setupCheckers(room) {
   const level = difficulty('checkers', mode.parentElement, { visible: versusBot });
   let timer;
   const wager = setupLocalWager('checkers', {
-    eligible: () => !network(), sides: () => versusBot() ? [] : [['white', 'Белые'], ['black', 'Чёрные']],
+    eligible: () => !network(), sides: () => versusBot() ? [] : [['white', 'Белые'], ['black', 'Черные']],
     start: () => { clearTimeout(timer); reset(); render(); },
-    goal: 'Победа выбранной стороны даёт двойную ставку. При ничьей ставка возвращается.',
+    goal: 'Победа выбранной стороны дает двойную ставку. При ничьей ставка возвращается',
   });
   const field = document.getElementById('checkers-field');
   const status = document.getElementById('checkers-status');
@@ -69,7 +69,7 @@ export function setupCheckers(room) {
     moves = allMoves(true);
     if (!moves.length) moves = allMoves(false);
     if (!moves.length) {
-      over = player === 'white' ? 'Победили чёрные.' : 'Победили белые.';
+      over = player === 'white' ? 'Победили черные' : 'Победили белые';
       result = player === 'white' ? 'guest' : 'host';
       return;
     }
@@ -78,7 +78,7 @@ export function setupCheckers(room) {
     const count = (positions.get(position) ?? 0) + 1;
     positions.set(position, count);
     if (count === 3 || quietKings >= 30) {
-      over = count === 3 ? 'Ничья: позиция повторилась трижды.' : 'Ничья: по 15 ходов дамками без взятия.';
+      over = count === 3 ? 'Ничья: позиция повторилась трижды' : 'Ничья: по 15 ходов дамками без взятия';
       result = 'draw';
     }
   }
@@ -202,13 +202,13 @@ export function setupCheckers(room) {
       setDiagnostic('checkers', over || 'Доступные ходы: ' +
         moves.map(({ from, to, jumped }) => coordinate(from) + (jumped === -1 ? '–' : '×') + coordinate(to)).join(', '));
     }
-    status.textContent = over || (network() && !link.connected() ? 'Подключите соперника.' : chain ? 'Продолжите взятие.' : (player === 'white' ? 'Ход белых.' : 'Ход чёрных.') +
-      (moves.some(({ jumped }) => jumped >= 0) ? ' Взятие обязательно.' : ''));
+    status.textContent = over || (network() && !link.connected() ? 'Подключите соперника' : chain ? 'Продолжите взятие' : (player === 'white' ? 'Ход белых' : 'Ход черных') +
+      (moves.some(({ jumped }) => jumped >= 0) ? '. Взятие обязательно' : ''));
     level.refresh();
-    if (!over && versusBot() && player === 'black') status.textContent = 'Ход компьютера.';
+    if (!over && versusBot() && player === 'black') status.textContent = 'Ход компьютера';
     document.getElementById('checkers-lan').hidden = !network() || link.connected();
     again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
-    again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
+    again.textContent = network() && link.nextRequested() ? 'Ждем соперника' : 'Новая игра';
     cells.forEach((cell, index) => {
       const piece = board[index];
       const target = !over && moves.some(({ from, to }) => from === chosen && to === index);
@@ -223,7 +223,7 @@ export function setupCheckers(room) {
         cell.append(counter);
       }
       const coordinates = 'abcdefgh'[index % SIZE] + (SIZE - Math.floor(index / SIZE));
-      const label = piece ? (piece.color === 'white' ? 'белая ' : 'чёрная ') + (piece.king ? 'дамка' : 'шашка') : 'пусто';
+      const label = piece ? (piece.color === 'white' ? 'белая ' : 'черная ') + (piece.king ? 'дамка' : 'шашка') : 'пусто';
       cell.setAttribute('aria-label', coordinates + ', ' + label + (target ? ', доступен ход' : ''));
     });
   }

@@ -60,15 +60,15 @@ export function setupBlackjack(root, finish, level = () => 1) {
       (level() === 2 && blackjackValue(house) === 17 && softSeventeen())) house.push(deck.pop());
     const own = blackjackValue(player);
     const other = blackjackValue(house);
-    if (other > 21 || own > other) result(2, 'Победа.');
-    else if (own === other) result(1, 'Ничья.');
-    else result(0, 'Победил дилер.');
+    if (other > 21 || own > other) result(2, 'Победа');
+    else if (own === other) result(1, 'Ничья');
+    else result(0, 'Победил дилер');
   }
 
   root.querySelector('.card-hit').addEventListener('click', () => {
     if (ended) return;
     player.push(deck.pop());
-    if (blackjackValue(player) > 21) result(0, 'Перебор.');
+    if (blackjackValue(player) > 21) result(0, 'Перебор');
     else if (blackjackValue(player) === 21) stand();
     else render();
   });
@@ -83,8 +83,8 @@ export function setupBlackjack(root, finish, level = () => 1) {
       const natural = blackjackValue(player) === 21;
       const houseNatural = blackjackValue(house) === 21;
       if (natural && !houseNatural) result(2.5, 'Блэкджек!');
-      else if (natural && houseNatural) result(1, 'Блэкджек у обоих.');
-      else if (houseNatural) result(0, 'У дилера блэкджек.');
+      else if (natural && houseNatural) result(1, 'Блэкджек у обоих');
+      else if (houseNatural) result(0, 'У дилера блэкджек');
       else render();
     },
   };
@@ -127,7 +127,7 @@ export function setupPoker(root, finish) {
     const [rank, payout] = pokerRank(cards);
     info.textContent = rank;
     render();
-    finish(payout, rank + '.');
+    finish(payout, rank);
   });
 
   return {
@@ -136,7 +136,7 @@ export function setupPoker(root, finish) {
       cards = deck.splice(0, 5);
       held = new Set();
       ended = false;
-      info.textContent = 'Отметьте карты, которые хотите оставить.';
+      info.textContent = 'Отметьте карты, которые хотите оставить';
       render();
     },
   };

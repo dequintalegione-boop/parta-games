@@ -4,7 +4,7 @@ export const symbols = [
   { icon: '◆', name: 'Кристалл', weight: 22, payout: 9, color: '#44748c' },
   { icon: '♥', name: 'Рубин', weight: 15, payout: 15, color: '#9e444d' },
   { icon: '✦', name: 'Звезда', weight: 7, payout: 30, color: '#a77227' },
-  { icon: '7', name: 'Семёрка', weight: 3, payout: 100, color: '#754e78' },
+  { icon: '7', name: 'Семерка', weight: 3, payout: 100, color: '#754e78' },
 ];
 export function symbolIndex(sample, weights) {
   return symbols.findIndex(({ weight }, index) => (sample -= weights?.[index] ?? weight) < 0);

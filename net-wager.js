@@ -61,16 +61,16 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
     accept.disabled = decline.disabled = !link.connected || link.moderating || busy;
     funds.textContent = stakeSummary(balance(wallet(link)));
     retry.hidden = state?.phase !== 'settling' || busy;
-    status.textContent = error || (!link.connected ? 'Для ставки подключите соперника.'
-      : !link.wagers ? 'Для ставки обоим игрокам нужна актуальная версия приложения.'
-      : state?.withdraw && awaiting ? 'Запрошен отзыв ставки.'
-      : awaiting ? (isHost(link) ? 'Ждём согласия соперника на ставку ' : 'Соперник предлагает поставить ') + coins.format(state.amount) + ' монет.'
-      : state?.phase === 'active' ? 'Ставки приняты. Общий банк: ' + coins.format(state.amount * 2) + ' монет.'
-      : state?.phase === 'settling' ? 'Рассчитываем ставку…'
-      : state?.phase === 'settled' ? (state.payout > state.amount ? 'Вы получили банк: ' + coins.format(state.payout) + ' монет.'
-        : state.payout ? 'Ставка возвращена.' : 'Ставка сгорела.')
-      : state?.phase === 'declined' ? 'Ставка отклонена. Можно играть без ставки.'
-      : 'Победитель получает банк. При ничьей обе ставки возвращаются.');
+    status.textContent = error || (!link.connected ? 'Для ставки подключите соперника'
+      : !link.wagers ? 'Для ставки обоим игрокам нужна актуальная версия приложения'
+      : state?.withdraw && awaiting ? 'Запрошен отзыв ставки'
+      : awaiting ? (isHost(link) ? 'Ждем согласия соперника на ставку ' : 'Соперник предлагает поставить ') + coins.format(state.amount) + ' монет'
+      : state?.phase === 'active' ? 'Ставки приняты. Общий банк: ' + coins.format(state.amount * 2) + ' монет'
+      : state?.phase === 'settling' ? 'Рассчитываем ставку'
+      : state?.phase === 'settled' ? (state.payout > state.amount ? 'Вы получили банк: ' + coins.format(state.payout) + ' монет'
+        : state.payout ? 'Ставка возвращена' : 'Ставка сгорела')
+      : state?.phase === 'declined' ? 'Ставка отклонена. Можно играть без ставки'
+      : 'Победитель получает банк. При ничьей обе ставки возвращаются');
   }
 
   function refresh() { render(); changed(); }
@@ -102,7 +102,7 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
       if (currentKey === key) state = done;
       await discardRound(ledger, scope);
     } catch (failure) {
-      if (currentKey === key) error = failure.message || 'Не удалось рассчитать ставку.';
+      if (currentKey === key) error = failure.message || 'Не удалось рассчитать ставку';
     } finally { busy = false; refresh(); }
   }
 
@@ -124,7 +124,7 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
       }
       store({ ...offer, phase: outgoing ? 'offered' : 'active' });
     } catch (failure) {
-      error = failure.message || 'Не удалось сохранить ставку.';
+      error = failure.message || 'Не удалось сохранить ставку';
     } finally {
       busy = false;
       refresh();

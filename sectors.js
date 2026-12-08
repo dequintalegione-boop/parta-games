@@ -38,8 +38,8 @@ export function setupSectors(root, settings, finish) {
       cell.addEventListener('click', () => {
         if (!running || opened.has(index)) return;
         opened.add(index);
-        if (stop.has(index)) complete(0, 'В секторе оказалась мина.');
-        else if (opened.size === total - mines) complete(multiplier(total, mines, opened.size), 'Открыты все безопасные сектора.');
+        if (stop.has(index)) complete(0, 'В секторе оказалась мина');
+        else if (opened.size === total - mines) complete(multiplier(total, mines, opened.size), 'Открыты все безопасные сектора');
         else render();
       });
       field.append(cell);
@@ -76,7 +76,7 @@ export function setupSectors(root, settings, finish) {
   size.addEventListener('change', refresh);
   risk.addEventListener('change', refresh);
   cash.addEventListener('click', () => {
-    if (running && opened.size) complete(multiplier(total, mines, opened.size), 'Ставка забрана.');
+    if (running && opened.size) complete(multiplier(total, mines, opened.size), 'Ставка забрана');
   });
 
   if (!SIZES.includes(Number(size.value))) size.value = '6';

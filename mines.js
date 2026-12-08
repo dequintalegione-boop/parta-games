@@ -27,7 +27,7 @@ export function setupMines() {
   let SIZE, TOTAL, cells, mines, opened, flags, result, flagMode, started, countMines, best;
   function restart() { wager.forfeit(); reset(); }
   const wager = setupLocalWager('mines', {
-    start: reset, goal: 'Откройте все безопасные клетки, чтобы получить двойную ставку.',
+    start: reset, goal: 'Откройте все безопасные клетки, чтобы получить двойную ставку',
   });
   function buildField() {
     field.style.setProperty('--mine-size', SIZE);
@@ -98,13 +98,13 @@ export function setupMines() {
     } else if (!flags.has(index)) {
       if (!mines) place(index);
       if (mines.has(index)) {
-        result = 'Мина! Попробуйте ещё раз.';
+        result = 'Мина! Попробуйте еще раз';
         void recordGame({ game: 'mines', result: 'loss', ...wager.finish('loss') });
       } else {
         reveal(index, opened, flags);
         if (opened.size === TOTAL - countMines) {
           const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
-          result = 'Поле открыто! Время: ' + seconds + ' с.';
+          result = 'Поле открыто! Время: ' + seconds + ' с';
           void recordGame({ game: 'mines', result: 'win', detail: seconds, ...wager.finish('win') });
           if (!best || seconds < best) {
             best = seconds;
@@ -121,12 +121,12 @@ export function setupMines() {
       setDiagnostic('mines', mines
         ? 'Мины, строка:столбец · ' + [...mines].sort((a, b) => a - b).map((cell) =>
           (Math.floor(cell / SIZE) + 1) + ':' + (cell % SIZE + 1)).join(', ')
-        : 'Мины расставятся после первого хода.');
+        : 'Мины расставятся после первого хода');
     }
     status.textContent = result || 'Флаги: ' + flags.size + ' / ' + countMines;
     if (best) status.textContent += ' · Рекорд: ' + best + ' с';
     flagButton.setAttribute('aria-pressed', flagMode);
-    flagButton.textContent = flagMode ? '⚑ Режим флагов включён' : '⚑ Поставить флаг';
+    flagButton.textContent = flagMode ? '⚑ Режим флагов включен' : '⚑ Поставить флаг';
     cells.forEach((cell, index) => {
       const open = opened.has(index);
       const mine = Boolean(result && mines?.has(index));

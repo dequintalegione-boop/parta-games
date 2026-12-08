@@ -6,7 +6,7 @@ const TOPIC = 'management';
 const OPERATION_ID = /^[a-f0-9-]{36}$/;
 
 function optionsFor(game) {
-  if (game === 'coin') return ['Орёл', 'Решка'].map((name, value) => [value, name]);
+  if (game === 'coin') return ['Орел', 'Решка'].map((name, value) => [value, name]);
   if (game === 'slots') return symbols.map(({ name }, value) => [value, name]);
   const size = game === 'roulette' ? 37 : 6;
   return Array.from({ length: size }, (_, index) => {
@@ -18,8 +18,8 @@ function optionsFor(game) {
 function adjustmentText(target, { delta, applied }) {
   const who = target === 'guest' ? 'у участника' : 'у создателя';
   const amount = coins.format(Math.abs(delta));
-  if (!applied) return 'Баланс ' + who + ' не изменился: недостаточно монет или достигнут предел.';
-  return (delta > 0 ? 'Начислено ' : 'Списано ') + amount + ' монет ' + who + '.';
+  if (!applied) return 'Баланс ' + who + ' не изменился: недостаточно монет или достигнут предел';
+  return (delta > 0 ? 'Начислено ' : 'Списано ') + amount + ' монет ' + who;
 }
 
 export function setupRoomAdmin(room, kazik) {
@@ -77,7 +77,7 @@ export function setupRoomAdmin(room, kazik) {
     if (!canManage() || !state.pending) return;
     const { id, delta } = state.pending;
     status.textContent = room.send(TOPIC, { type: 'adjustment', id, delta })
-      ? 'Ждём подтверждение от устройства участника.' : 'Связь прервана. Можно повторить отправку.';
+      ? 'Ждем подтверждение от устройства участника' : 'Связь прервана. Можно повторить отправку';
   }
 
   room.onConnection((next) => {
@@ -126,7 +126,7 @@ export function setupRoomAdmin(room, kazik) {
         state.pending.delta === message.delta && typeof message.applied === 'boolean') {
       delete state.pending;
       announce(message.id, 'guest', message);
-      status.textContent = message.applied ? 'Участник подтвердил изменение.' : 'Операцию отклонило устройство участника.';
+      status.textContent = message.applied ? 'Участник подтвердил изменение' : 'Операцию отклонило устройство участника';
       render();
     } else if (message.type === 'notice' && source.starter === source.opponent && typeof message.applied === 'boolean') {
       announce(message.id, 'self', message);
@@ -140,7 +140,7 @@ export function setupRoomAdmin(room, kazik) {
       announce(id, 'guest', result);
       room.send(TOPIC, { type: 'ack', id, ...result });
     } catch {
-      if (source.id === connection.id) event.textContent = 'Не удалось сохранить изменение монет комнаты. Можно повторить отправку.';
+      if (source.id === connection.id) event.textContent = 'Не удалось сохранить изменение монет комнаты. Можно повторить отправку';
     }
   }
 
@@ -167,7 +167,7 @@ export function setupRoomAdmin(room, kazik) {
       announce(id, 'self', result);
       room.send(TOPIC, { type: 'notice', id, ...result });
     } catch (error) {
-      if (roomId === connection.id) status.textContent = error.message || 'Не удалось сохранить изменение.';
+      if (roomId === connection.id) status.textContent = error.message || 'Не удалось сохранить изменение';
     } finally {
       busy = false;
       render();
@@ -215,22 +215,22 @@ export function setupRoomAdmin(room, kazik) {
     const weights = action === 'weights'
       ? [...byId('room-slot-inputs').querySelectorAll('input')].map((input) => Math.round(input.valueAsNumber * 10)) : undefined;
     if (action === 'weights' && (game !== 'slots' || !validWeights(weights))) {
-      status.textContent = 'Укажите вероятности всех символов. Сумма должна быть 100%.';
+      status.textContent = 'Укажите вероятности всех символов. Сумма должна быть 100%';
       return;
     }
     try {
       await kazik.configure(game, outcome, weights);
-      status.textContent = weights ? 'Вероятности заданы. Раунд открыт для ставок.'
-        : outcome === null ? 'Случайный раунд открыт для ставок.' : 'Исход задан. Раунд открыт для ставок.';
+      status.textContent = weights ? 'Вероятности заданы. Раунд открыт для ставок'
+        : outcome === null ? 'Случайный раунд открыт для ставок' : 'Исход задан. Раунд открыт для ставок';
     } catch (error) {
-      status.textContent = error.message || 'Не удалось настроить раунд.';
+      status.textContent = error.message || 'Не удалось настроить раунд';
     }
   });
   byId('room-fleet-request').addEventListener('click', () => {
     if (!canManage()) return;
     if (room.requestFleet()) {
-      status.textContent = 'Схема будет показана на поле соперника в комнате.';
+      status.textContent = 'Схема будет показана на поле соперника в комнате';
       location.hash = 'room';
-    } else status.textContent = 'Для показа флота дождитесь подтверждения готовности участника.';
+    } else status.textContent = 'Для показа флота дождитесь подтверждения готовности участника';
   });
 }

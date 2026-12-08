@@ -169,10 +169,10 @@ export function setupNetworkDurak(room, visible) {
     start.hidden = !host() || Boolean(own && !own.result);
     start.textContent = own ? 'Следующая партия' : 'Раздать карты';
     start.disabled = !connected || !wager.allow() || Boolean(own && wager.blocking());
-    status.textContent = !link.connected ? 'Подключите соперника в комнате.'
-      : !link.cards ? 'Обновите приложение на обоих устройствах.'
-      : !own ? 'Создатель может раздать карты. До раздачи можно предложить ставку.'
-      : own.result ? { win: 'Победа.', loss: 'Победил соперник.', draw: 'Ничья.' }[own.result]
+    status.textContent = !link.connected ? 'Подключите соперника в комнате'
+      : !link.cards ? 'Обновите приложение на обоих устройствах'
+      : !own ? 'Создатель может раздать карты. До раздачи можно предложить ставку'
+      : own.result ? { win: 'Победа', loss: 'Победил соперник', draw: 'Ничья' }[own.result]
       : 'Козырь ' + own.trump + ' · В колоде: ' + own.deckCount + ' · У соперника: ' + own.otherCount;
     table.replaceChildren(...(own?.board ?? []).map(({ attack, defense }) => {
       const pair = document.createElement('div');

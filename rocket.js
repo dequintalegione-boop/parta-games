@@ -128,10 +128,10 @@ export function setupRocket({ say, changed, ended }) {
       await discardRound(id);
       say(cash
         ? 'Забрано ' + coins.format(payout) + ' монет на ' + formatMultiplier(cash.multiplier) +
-          '. Полёт завершился на ' + formatMultiplier(crash) + '.'
-        : 'Падение на ' + formatMultiplier(crash) + '. Ставка сгорела.');
+          '. Полет завершился на ' + formatMultiplier(crash)
+        : 'Падение на ' + formatMultiplier(crash) + '. Ставка сгорела');
     } catch (error) {
-      say(error.message || 'Ошибка сохранения ставки.');
+      say(error.message || 'Ошибка сохранения ставки');
     } finally {
       flight = null;
       ended({ crash, player: cash?.multiplier ?? 0 });
@@ -157,7 +157,7 @@ export function setupRocket({ say, changed, ended }) {
     await reserve(id, amount, undefined, amount * 100);
     flight = { id, amount, crash, start: performance.now(), duration: 4.2 * Math.log(crash), cash: null, payment: null, finishing: false };
     draw(0, 1, 'flying');
-    say('Ракетка в полёте.');
+    say('Ракетка в полете');
     changed();
     requestAnimationFrame(tick);
   }
@@ -174,9 +174,9 @@ export function setupRocket({ say, changed, ended }) {
     const payout = Math.floor(current.amount * Math.round(multiplier * 100) / 100);
     current.cash = { seconds, multiplier, payout };
     current.payment = settle(current.id, payout).then(() => {
-      if (!current.finishing) say('Забрано ' + coins.format(payout) + ' монет. Ракетка продолжает полёт.');
+      if (!current.finishing) say('Забрано ' + coins.format(payout) + ' монет. Ракетка продолжает полет');
     }).catch(() => {
-      if (!current.finishing) say('Выплата будет сохранена при завершении полёта.');
+      if (!current.finishing) say('Выплата будет сохранена при завершении полета');
     });
     changed();
   }

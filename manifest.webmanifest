@@ -3,7 +3,7 @@
   "name": "Парта — мини-игры",
   "short_name": "Парта",
   "lang": "ru",
-  "description": "Сапёр и Морской бой в браузере",
+  "description": "Сапер и Морской бой в браузере",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

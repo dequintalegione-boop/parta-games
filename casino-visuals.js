@@ -17,6 +17,7 @@ export function setupCasinoVisuals() {
   const step = Math.PI * 2 / ORDER.length;
   const start = -Math.PI / 2;
   let previousAngle = start;
+  let wheelAnimation = 0;
   const pips = Array.from({ length: 9 }, () => die.appendChild(document.createElement('i')));
 
   function dieFace(number) {
@@ -80,12 +81,14 @@ export function setupCasinoVisuals() {
   }
 
   async function roulette(number, animate) {
+    const animation = ++wheelAnimation;
     if (animate && !reducedMotion()) {
       const destination = start + step * ORDER.indexOf(number);
       const distance = (destination - previousAngle + Math.PI * 2) % (Math.PI * 2) + Math.PI * 6;
       const beginning = performance.now();
       await new Promise((resolve) => {
         function frame(now) {
+          if (animation !== wheelAnimation) { resolve(); return; }
           const time = Math.min(1, (now - beginning) / 1150);
           drawWheel({ angle: previousAngle + distance * (1 - (1 - time) ** 2.65),
             radius: 198 - 17 * time ** 2 });
@@ -95,7 +98,7 @@ export function setupCasinoVisuals() {
         requestAnimationFrame(frame);
       });
     }
-    finishWheel(number);
+    if (animation === wheelAnimation) finishWheel(number);
   }
 
   async function dice(number, animate) {
@@ -129,5 +132,10 @@ export function setupCasinoVisuals() {
   dieFace(5);
   drawWheel();
   return { roulette, dice, coin: toss,
-    clearWheel() { drawWheel(); result.textContent = '–'; delete result.dataset.color; } };
+    clearWheel() {
+      wheelAnimation++;
+      drawWheel();
+      result.textContent = '–';
+      delete result.dataset.color;
+    } };
 }

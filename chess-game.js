@@ -10,7 +10,7 @@ const byId = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
 const SIGNS = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
 const NAMES = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' };
-const side = (turn) => turn === 'w' ? 'белые' : 'чёрные';
+const side = (turn) => turn === 'w' ? 'белые' : 'черные';
 
 function play(engine, move) {
   return engine.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] });
@@ -80,9 +80,9 @@ export function setupChess(room) {
   const level = difficulty('chess', mode.parentElement, { visible: versusBot });
   let timer;
   const wager = setupLocalWager('chess', {
-    eligible: () => !network(), sides: () => versusBot() ? [] : [['w', 'Белые'], ['b', 'Чёрные']],
+    eligible: () => !network(), sides: () => versusBot() ? [] : [['w', 'Белые'], ['b', 'Черные']],
     start: () => { replay([]); render(); },
-    goal: 'Победа выбранной стороны даёт двойную ставку. При ничьей ставка возвращается.',
+    goal: 'Победа выбранной стороны дает двойную ставку. При ничьей ставка возвращается',
   });
   const cells = Array.from({ length: 64 }, (_, index) => {
     const row = Math.floor(index / 8);
@@ -159,14 +159,14 @@ export function setupChess(room) {
     const turn = engine.turn();
     const moves = selected ? engine.moves({ square: selected, verbose: true }) : [];
     const ended = engine.isGameOver();
-    byId('chess-status').textContent = engine.isCheckmate() ? 'Мат. Победили ' + side(turn === 'b' ? 'w' : 'b') + '.'
-      : engine.isStalemate() ? 'Пат. Ничья.' : engine.isDraw() ? 'Ничья.'
-      : (network() && !link.connected() ? 'Подключите соперника.' : 'Ходят ' + side(turn) + (engine.isCheck() ? '. Шах.' : '.'));
+    byId('chess-status').textContent = engine.isCheckmate() ? 'Мат. Победили ' + side(turn === 'b' ? 'w' : 'b')
+      : engine.isStalemate() ? 'Пат. Ничья' : engine.isDraw() ? 'Ничья'
+      : (network() && !link.connected() ? 'Подключите соперника' : 'Ходят ' + side(turn) + (engine.isCheck() ? '. Шах' : ''));
     level.refresh();
-    if (!ended && versusBot() && turn === 'b') byId('chess-status').textContent = 'Ход компьютера.';
+    if (!ended && versusBot() && turn === 'b') byId('chess-status').textContent = 'Ход компьютера';
     byId('chess-lan').hidden = !network() || link.connected();
     again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
-    again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
+    again.textContent = network() && link.nextRequested() ? 'Ждем соперника' : 'Новая игра';
     for (const { cell, square } of cells) {
       const piece = engine.get(square);
       cell.textContent = piece ? SIGNS[piece.type] : '';
@@ -175,7 +175,7 @@ export function setupChess(room) {
       cell.classList.toggle('selected', selected === square);
       cell.classList.toggle('target', moves.some((move) => move.to === square));
     }
-    if (testMode) setDiagnostic('chess', ended ? 'Партия завершена.' : 'Допустимые ходы: ' + engine.moves().join(', '));
+    if (testMode) setDiagnostic('chess', ended ? 'Партия завершена' : 'Допустимые ходы: ' + engine.moves().join(', '));
   }
 
   link = setupBoardLink(room, 'chess', { replay, update: render });

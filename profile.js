@@ -1,14 +1,14 @@
 import { testMode } from './test-state.js';
 
 const GAMES = {
-  slots: 'Слоты', roulette: 'Рулетка', duel: 'Рулетка · вдвоём',
-  'dice-duel': 'Кубик · вдвоём', 'coin-duel': 'Монетка · вдвоём', 'slots-duel': 'Слоты · вдвоём',
+  slots: 'Слоты', roulette: 'Рулетка', duel: 'Рулетка · вдвоем',
+  'dice-duel': 'Кубик · вдвоем', 'coin-duel': 'Монетка · вдвоем', 'slots-duel': 'Слоты · вдвоем',
   blackjack: 'Блэкджек', poker: 'Покер', sectors: 'Шесть секторов', plinko: 'Плинко',
-  'durak-net': 'Дурак · вдвоём',
+  'durak-net': 'Дурак · вдвоем',
   dice: 'Кубик', coin: 'Монетка', rocket: 'Ракетка', durak: 'Дурак',
-  'moon-flight': 'Звёздный вираж', 'cloud-tower': 'Облачная вышка',
+  'moon-flight': 'Звездный вираж', 'cloud-tower': 'Облачная вышка',
   snake: 'Змейка', 'tank-arena': 'Танчики', 'color-match': 'Цветной ход',
-  mines: 'Сапёр', battle: 'Морской бой', tetris: 'Тетрис',
+  mines: 'Сапер', battle: 'Морской бой', tetris: 'Тетрис',
   chess: 'Шахматы', domino: 'Домино', billiards: 'Бильярд',
   checkers: 'Шашки', ttt: 'Крестики-нолики', fifteen: 'Пятнашки',
 };

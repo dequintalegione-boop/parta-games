@@ -2,6 +2,7 @@ import { randomInt } from './chance.js';
 import { reducedMotion } from './casino-visuals.js';
 import { playStake, coins } from './wallet.js';
 import { recordBet } from './profile.js';
+import { read, save } from './storage.js';
 
 const WIDTH = 720;
 const HEIGHT = 425;
@@ -24,7 +25,7 @@ function multipliers(rows) {
   return raw.map((value) => Math.round(value * .95 / expected * 100) / 100);
 }
 
-export function setupPlinko(root, quantity, size) {
+export function setupPlinko(root, quantity, size, speed) {
   const canvas = root.querySelector('canvas');
   const summary = root.querySelector('.plinko-summary');
   const ctx = canvas.getContext('2d');
@@ -83,12 +84,14 @@ export function setupPlinko(root, quantity, size) {
       draw([]);
       return;
     }
-    const beginning = performance.now();
+    let last = performance.now();
+    let elapsed = 0;
     const fall = rows * 76;
     const spacing = Math.min(64, 1900 / balls.length);
     await new Promise((resolve) => {
       function frame(now) {
-        const elapsed = now - beginning;
+        elapsed += Math.max(0, now - last) * Number(speed.value);
+        last = now;
         const visible = [];
         for (const [index, ball] of balls.entries()) {
           const age = elapsed - index * spacing;
@@ -116,14 +119,14 @@ export function setupPlinko(root, quantity, size) {
 
   async function play(price) {
     const count = quantity.valueAsNumber;
-    if (!Number.isInteger(count) || count < 1 || count > 1000) throw new Error('Укажите от 1 до 1000 шариков.');
+    if (!Number.isInteger(count) || count < 1 || count > 1000) throw new Error('Укажите от 1 до 1000 шариков');
     if (!Number.isSafeInteger(price) || price < 1 || !Number.isSafeInteger(price * count)) {
-      throw new Error('Укажите допустимую целую цену одного шарика.');
+      throw new Error('Укажите допустимую целую цену одного шарика');
     }
     const cents = (value) => BigInt(Math.round(value * 100));
     const payout = (value) => BigInt(price) * cents(value);
     if (payout(Math.max(...values)) * BigInt(count) / 100n > BigInt(Number.MAX_SAFE_INTEGER)) {
-      throw new Error('Возможная выплата превышает точность целых чисел.');
+      throw new Error('Возможная выплата превышает точность целых чисел');
     }
     counts.fill(0);
     const balls = Array.from({ length: count }, () => {
@@ -136,9 +139,12 @@ export function setupPlinko(root, quantity, size) {
     await recordBet('plinko', price * count, paid, { detail: count });
     summary.textContent = 'Шариков в партии: ' + count;
     await animate(balls);
-    return 'Шариков: ' + count + ' · Выплата ' + coins.format(paid) + ' монет.';
+    return 'Шариков: ' + count + ' · Выплата ' + coins.format(paid) + ' монет';
   }
 
+  const savedSpeed = read('plinko-speed');
+  if ([...speed.options].some((option) => option.value === savedSpeed)) speed.value = savedSpeed;
+  speed.addEventListener('change', () => { save('plinko-speed', speed.value); });
   size.addEventListener('change', layout);
   layout();
   return { play };

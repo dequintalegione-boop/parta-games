@@ -37,7 +37,7 @@ export function validStake(amount) {
 }
 
 function checkedBalance(value) {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error('Сумма превышает точность целых чисел в браузере.');
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error('Сумма превышает точность целых чисел в браузере');
   return value;
 }
 
@@ -50,8 +50,8 @@ export function playStake(stake, payout) {
 }
 
 function checkStake(wallet, stake) {
-  if (!validStake(stake)) throw new Error('Укажите целую положительную ставку.');
-  if (wallet.balance < stake) throw new Error('На балансе недостаточно монет.');
+  if (!validStake(stake)) throw new Error('Укажите целую положительную ставку');
+  if (wallet.balance < stake) throw new Error('На балансе недостаточно монет');
 }
 
 export function reserve(id, stake, roomId, maximumReturn = stake) {
@@ -59,7 +59,7 @@ export function reserve(id, stake, roomId, maximumReturn = stake) {
     wallet.rounds ??= {};
     const existing = wallet.rounds[id];
     if (existing) {
-      if (existing.stake !== stake) throw new Error('Ставка в этом раунде уже зафиксирована.');
+      if (existing.stake !== stake) throw new Error('Ставка в этом раунде уже зафиксирована');
       return;
     }
     checkStake(wallet, stake);
@@ -88,23 +88,23 @@ export function discardRound(id, roomId) {
 
 export function adjustTestCoins(delta) {
   if (!testMode || !validStake(Math.abs(delta))) {
-    return Promise.reject(new Error('Укажите целое положительное количество монет.'));
+    return Promise.reject(new Error('Укажите целое положительное количество монет'));
   }
   return update((wallet) => {
-    if (wallet.balance + delta < 0) throw new Error('В песочнице недостаточно монет.');
+    if (wallet.balance + delta < 0) throw new Error('В песочнице недостаточно монет');
     wallet.balance = checkedBalance(wallet.balance + delta);
   });
 }
 
 export function adjustRoomCoins(roomId, operation, delta) {
   if (!isId(roomId) || !isId(operation) || !Number.isInteger(delta) || !validStake(Math.abs(delta))) {
-    return Promise.reject(new Error('Некорректная операция с монетами комнаты.'));
+    return Promise.reject(new Error('Некорректная операция с монетами комнаты'));
   }
   return update((wallet) => {
     wallet.adjustments ??= {};
     const previous = wallet.adjustments[operation];
     if (previous) {
-      if (previous.delta !== delta) throw new Error('Параметры операции изменились.');
+      if (previous.delta !== delta) throw new Error('Параметры операции изменились');
       return previous;
     }
     const next = wallet.balance + delta;
@@ -117,12 +117,12 @@ export function adjustRoomCoins(roomId, operation, delta) {
 }
 
 export function receiveTransfer(id, amount, roomId) {
-  if (typeof id !== 'string' || !validStake(amount)) return Promise.reject(new Error('Некорректный перевод.'));
+  if (typeof id !== 'string' || !validStake(amount)) return Promise.reject(new Error('Некорректный перевод'));
   return update((wallet) => {
     wallet.transfers ??= {};
     const previous = wallet.transfers[id];
     if (previous) {
-      if (previous.amount !== amount) throw new Error('Сумма перевода изменилась.');
+      if (previous.amount !== amount) throw new Error('Сумма перевода изменилась');
       return { ...previous, duplicate: true };
     }
     const next = wallet.balance + amount;

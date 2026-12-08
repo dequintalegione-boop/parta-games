@@ -45,10 +45,10 @@ export function setupLocalWager(id, { start, eligible = () => true, sides = () =
       await settle(id, payout);
       await discardRound(id);
       pending = null;
-      status.textContent = payout > amount ? 'Выплата: ' + coins.format(payout) + ' монет.'
-        : payout ? 'Ставка возвращена.' : 'Ставка сгорела.';
+      status.textContent = payout > amount ? 'Выплата: ' + coins.format(payout) + ' монет'
+        : payout ? 'Ставка возвращена' : 'Ставка сгорела';
     } catch {
-      status.textContent = 'Не удалось завершить расчёт. Повторите операцию.';
+      status.textContent = 'Не удалось завершить расчет. Повторите операцию';
     } finally {
       busy = false;
       render();
@@ -70,14 +70,14 @@ export function setupLocalWager(id, { start, eligible = () => true, sides = () =
       } else {
         active = { id, amount, target };
         start();
-        status.textContent = 'Ставка принята. Досрочный перезапуск завершит её проигрышем.';
+        status.textContent = 'Ставка принята. Досрочный перезапуск завершит ее проигрышем';
       }
     } catch (error) {
       if (active?.id === id) {
         active = null;
         pending = { id, amount, payout: amount };
       }
-      status.textContent = error.message || 'Не удалось сохранить ставку.';
+      status.textContent = error.message || 'Не удалось сохранить ставку';
     } finally {
       busy = false;
       render();

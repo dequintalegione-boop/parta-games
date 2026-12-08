@@ -36,7 +36,7 @@ function setupTicTacToe(room) {
     eligible: () => !network(),
     sides: () => mode.value === 'local' ? [['×', 'Крестики'], ['○', 'Нолики']] : [],
     start: () => { replay([]); render(); },
-    goal: 'Победа даёт двойную ставку. При ничьей ставка возвращается.',
+    goal: 'Победа дает двойную ставку. При ничьей ставка возвращается',
   });
 
   const tttLevel = difficulty('ttt', mode.parentElement, { visible: () => mode.value === 'bot' });
@@ -134,13 +134,13 @@ function setupTicTacToe(room) {
       const winning = [...new Set(winsNext(mark))].map((index) => index + 1);
       const blocks = [...new Set(winsNext(mark === '×' ? '○' : '×'))].map((index) => index + 1);
       setDiagnostic('ttt', 'Нумерация клеток слева направо. Победа за один ход: ' + (winning.join(', ') || '—')
-        + '. Блокировка: ' + (blocks.join(', ') || '—') + '.');
-    } else if (testMode) setDiagnostic('ttt', 'Партия завершена.');
-    status.textContent = winX ? 'Крестики победили.' : winO ? 'Нолики победили.' : complete ? 'Ничья.' :
-      (network() && !link.connected() ? 'Подключите соперника.' : 'Ход: ' + mark);
+        + '. Блокировка: ' + (blocks.join(', ') || '—'));
+    } else if (testMode) setDiagnostic('ttt', 'Партия завершена');
+    status.textContent = winX ? 'Крестики победили' : winO ? 'Нолики победили' : complete ? 'Ничья' :
+      (network() && !link.connected() ? 'Подключите соперника' : 'Ход: ' + mark);
     byId('ttt-lan').hidden = !network() || link.connected();
     again.disabled = network() && (!link.connected() || link.nextRequested() || !link.mayRestart());
-    again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
+    again.textContent = network() && link.nextRequested() ? 'Ждем соперника' : 'Новая игра';
     cells.forEach((cell, index) => {
       cell.textContent = board[index];
       cell.setAttribute('aria-label', 'Клетка ' + (index + 1) + ': ' + (board[index] || 'пусто'));
@@ -170,7 +170,7 @@ function setupFifteen() {
   let tiles, empty, moves, reversePath;
   let solved = false;
   const wager = setupLocalWager('fifteen', {
-    start: reset, goal: 'Соберите поле за 120 ходов или быстрее, чтобы получить двойную ставку.',
+    start: reset, goal: 'Соберите поле за 120 ходов или быстрее, чтобы получить двойную ставку',
   });
 
   function adjacent(index) {
@@ -205,8 +205,8 @@ function setupFifteen() {
   function render() {
     if (testMode) {
       const next = tiles[reversePath.at(-1)];
-      setDiagnostic('fifteen', next && !solved ? 'Ход по известному пути к решению: передвинь плитку ' + next + '.'
-        : 'Поле собрано.');
+      setDiagnostic('fifteen', next && !solved ? 'Ход по известному пути к решению: передвинь плитку ' + next
+        : 'Поле собрано');
     }
     const best = read('fifteen-best');
     status.textContent = (solved ? 'Собрано! ' : '') + 'Ходы: ' + moves + (best ? ' · Рекорд: ' + best : '');

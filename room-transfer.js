@@ -34,7 +34,7 @@ export function setupRoomTransfer(room) {
     input.disabled = button.disabled = shortcuts.disabled = !link.connected || !link.transfers || link.moderating || Boolean(data.pending) || busy || confirming;
     retry.hidden = !data.pending;
     retry.disabled = !link.connected || !link.transfers || link.moderating || busy || confirming;
-    funds.textContent = link.connected && !link.transfers ? 'Для перевода обновите приложение на обоих устройствах.' : stakeSummary(balance(scope(link)));
+    funds.textContent = link.connected && !link.transfers ? 'Для перевода обновите приложение на обоих устройствах' : stakeSummary(balance(scope(link)));
   }
 
   async function send() {
@@ -53,13 +53,13 @@ export function setupRoomTransfer(room) {
       }
       if (connection.id !== link.id || !link.connected) return;
       room.send(TOPIC, { type: 'offer', id, amount });
-      status.textContent = 'Монеты зарезервированы. Ждём подтверждения получателя.';
+      status.textContent = 'Монеты зарезервированы. Ждем подтверждения получателя';
     } catch (error) {
       if (connection.id !== link.id) return;
       if (!funded) {
         try { save(connection, {}); } catch { data = {}; }
       }
-      status.textContent = error.message || 'Не удалось отправить перевод.';
+      status.textContent = error.message || 'Не удалось отправить перевод';
     } finally { busy = false; render(); }
   }
 
@@ -84,7 +84,7 @@ export function setupRoomTransfer(room) {
       save(link, { pending: { id: crypto.randomUUID(), amount: input.valueAsNumber, funded: false } });
       void send();
     } catch {
-      status.textContent = 'Не удалось сохранить перевод.';
+      status.textContent = 'Не удалось сохранить перевод';
     }
   });
 
@@ -94,11 +94,11 @@ export function setupRoomTransfer(room) {
       const result = await receiveTransfer(ledger, message.amount, scope(source));
       if (link.id !== source.id) return;
       if (!result.duplicate) panel.open = true;
-      status.textContent = result.applied ? 'Получено ' + coins.format(message.amount) + ' монет.'
-        : 'Перевод отклонён: сумма больше поддерживаемого диапазона.';
+      status.textContent = result.applied ? 'Получено ' + coins.format(message.amount) + ' монет'
+        : 'Перевод отклонен: сумма больше поддерживаемого диапазона';
       room.send(TOPIC, { type: 'ack', id: message.id, ...result });
     } catch {
-      if (link.id === source.id) status.textContent = 'Не удалось зачислить перевод. Отправитель может повторить отправку.';
+      if (link.id === source.id) status.textContent = 'Не удалось зачислить перевод. Отправитель может повторить отправку';
     }
   }
 
@@ -111,9 +111,9 @@ export function setupRoomTransfer(room) {
       save(source, {});
       await discardRound(ledger, scope(source));
       if (link.id === source.id) status.textContent = message.applied
-        ? 'Отправлено ' + coins.format(message.amount) + ' монет.' : 'Перевод отклонён. Монеты возвращены.';
+        ? 'Отправлено ' + coins.format(message.amount) + ' монет' : 'Перевод отклонен. Монеты возвращены';
     } catch {
-      if (link.id === source.id) status.textContent = 'Не удалось завершить перевод. Повторите отправку.';
+      if (link.id === source.id) status.textContent = 'Не удалось завершить перевод. Повторите отправку';
     } finally { confirming = false; render(); }
   }
 

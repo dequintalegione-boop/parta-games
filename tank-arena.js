@@ -103,7 +103,7 @@ export function setupTankArena() {
   let player, partner, enemies, tanks, flag, captures, findWaypoint, map, walls, shots, particles, pointer, request, previous;
   let state = 'idle';
   let wins = 0;
-  const wager = setupLocalWager('tank-arena', { start: begin, goal: 'Выиграйте бой, чтобы получить двойную ставку.' });
+  const wager = setupLocalWager('tank-arena', { start: begin, goal: 'Выиграйте бой, чтобы получить двойную ставку' });
 
   function reset() {
     held.clear();
@@ -149,12 +149,12 @@ export function setupTankArena() {
       button.hidden = mode.value === 'spin' ? button.dataset.tankAction !== 'spin:2' : button.dataset.tankAction === 'spin:2';
     }
     get('help').textContent = mode.value === 'spin'
-      ? 'Танк вращается сам. Короткое нажатие стреляет. Удержание одновременно двигает танк и даёт очередь выстрелов.'
-      : 'V, A, S, D или стрелки перемещают танк. Мышь направляет башню, щелчок или пробел стреляет. На телефоне используйте стрелки и «Огонь».';
+      ? 'Танк вращается сам. Короткое нажатие стреляет. Удержание одновременно двигает танк и дает очередь выстрелов'
+      : 'V, A, S, D или стрелки перемещают танк. Мышь направляет башню, щелчок или пробел стреляет. На телефоне используйте стрелки и «Огонь»';
     if (match.value === 'team') get('help').textContent += mode.value === 'spin'
-      ? ' На одном экране первый игрок использует пробел, напарник — Enter.'
-      : ' На одном экране первый игрок использует WASD и пробел, напарник — стрелки и Enter.';
-    if (match.value === 'flag') get('help').textContent += ' Заберите флаг в центре и отвезите на свою базу. Побеждает команда, доставившая два флага.';
+      ? '. На одном экране первый игрок использует пробел, напарник — Enter'
+      : '. На одном экране первый игрок использует WASD и пробел, напарник — стрелки и Enter';
+    if (match.value === 'flag') get('help').textContent += '. Заберите флаг в центре и отвезите на свою базу. Побеждает команда, доставившая два флага';
   }
 
   function begin() {
@@ -167,7 +167,7 @@ export function setupTankArena() {
   function resume() {
     state = 'running';
     previous = 0;
-    show(match.value === 'duel' ? 'Дуэль идёт.' : 'Бой идёт.');
+    show(match.value === 'duel' ? 'Дуэль идет' : 'Бой идет');
     request = requestAnimationFrame(frame);
   }
 
@@ -177,7 +177,7 @@ export function setupTankArena() {
     if (state !== 'running') return;
     cancelAnimationFrame(request);
     state = 'paused';
-    show('Пауза.');
+    show('Пауза');
   }
 
   function move(item, dx, dy) {
@@ -280,7 +280,7 @@ export function setupTankArena() {
     held.clear();
     for (const item of tanks) item.spin = null;
     if (result === 'win') wins++;
-    show({ win: 'Вы победили!', loss: 'Победил соперник.', draw: 'Ничья.' }[result]);
+    show({ win: 'Вы победили!', loss: 'Победил соперник', draw: 'Ничья' }[result]);
     void recordGame({ game: 'tank-arena', result, ...wager.finish(result) });
   }
 
@@ -496,11 +496,11 @@ export function setupTankArena() {
       configure();
       reset();
       paint();
-      show('Готово к старту.');
+      show('Готово к старту');
     });
   }
   configure();
   reset();
   paint();
-  show('Готово к старту.');
+  show('Готово к старту');
 }

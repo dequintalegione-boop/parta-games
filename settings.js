@@ -23,8 +23,8 @@ export function setupSettings() {
     taps = 0;
     const configured = Boolean(read('test-password'));
     byId('test-instructions').textContent = configured
-      ? 'Введите локальный пароль песочницы.'
-      : 'Придумайте пароль для песочницы на этом устройстве. Минимум 8 символов.';
+      ? 'Введите локальный пароль песочницы'
+      : 'Придумайте пароль для песочницы на этом устройстве. Минимум 8 символов';
     password.autocomplete = configured ? 'current-password' : 'new-password';
     password.value = '';
     error.textContent = '';
@@ -48,7 +48,7 @@ export function setupSettings() {
       const current = read('test-password');
       if (current) {
         if (await derivePassword(phrase, current.salt) !== current.hash) {
-          error.textContent = 'Неверный пароль.';
+          error.textContent = 'Неверный пароль';
           return;
         }
       } else {
@@ -58,7 +58,7 @@ export function setupSettings() {
       setTestMode(true);
       location.reload();
     } catch {
-      error.textContent = 'Браузер не смог сохранить настройки песочницы.';
+      error.textContent = 'Браузер не смог сохранить настройки песочницы';
     } finally {
       submit.disabled = false;
     }
@@ -81,10 +81,10 @@ export function setupSettings() {
     try {
       const debit = event.submitter?.value === 'debit';
       await adjustTestCoins(debit ? -amount : amount);
-      status.textContent = debit ? 'В песочнице списано ' + coins.format(amount) + ' монет.'
-        : 'В песочницу добавлено ' + coins.format(amount) + ' монет.';
+      status.textContent = debit ? 'В песочнице списано ' + coins.format(amount) + ' монет'
+        : 'В песочницу добавлено ' + coins.format(amount) + ' монет';
     } catch (failure) {
-      status.textContent = failure.message || 'Ошибка сохранения тестового баланса.';
+      status.textContent = failure.message || 'Ошибка сохранения тестового баланса';
     }
   });
 
@@ -94,7 +94,7 @@ export function setupSettings() {
   const labels = [...tweak.querySelectorAll('[data-test-game]')];
   for (const select of tweak.querySelectorAll('[name^=slot]:not([name=slots])')) {
     select.replaceChildren(new Option('По сценарию', ''), ...[
-      'Жемчуг', 'Янтарь', 'Кристалл', 'Рубин', 'Звезда', 'Семёрка',
+      'Жемчуг', 'Янтарь', 'Кристалл', 'Рубин', 'Звезда', 'Семерка',
     ].map((text, index) => new Option(text, index)));
   }
   let currentGame = 'slots';
@@ -108,7 +108,7 @@ export function setupSettings() {
     tweak.hidden = inGame && page !== 'kazik';
     for (const label of labels) label.hidden = inGame && label.dataset.testGame !== currentGame;
     reports.textContent = diagnostic(page === 'kazik' ? currentGame : page)
-      || 'Тестовые действия и баланс доступны только в этой вкладке.';
+      || 'Тестовые действия и баланс доступны только в этой вкладке';
   }
   window.addEventListener('hashchange', placeTools);
   window.addEventListener('parta-diagnostics', placeTools);
@@ -124,13 +124,13 @@ export function setupSettings() {
       if (field.value !== '') values[field.name] = Number(field.value);
     }
     saveTestOptions(values);
-    status.textContent = 'Настройки сохранены для тестового раунда.';
+    status.textContent = 'Настройки сохранены для тестового раунда';
     window.dispatchEvent(new Event('parta-test-options'));
   });
   byId('test-reset-odds').addEventListener('click', () => {
     tweak.reset();
     saveTestOptions({});
-    status.textContent = 'Тестовые результаты снова случайные.';
+    status.textContent = 'Тестовые результаты снова случайные';
     window.dispatchEvent(new Event('parta-test-options'));
   });
 

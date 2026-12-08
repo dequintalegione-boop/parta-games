@@ -120,7 +120,7 @@ function paint(ctx, game) {
 export function setupMoonFlight() {
   setupArcade('moon-flight', {
     create, step, paint, scoreLabel: 'Очки', target: 8,
-    goal: 'Наберите 8 очков за полёт, чтобы получить двойную ставку.',
+    goal: 'Наберите 8 очков за полет, чтобы получить двойную ставку',
     keys: { ' ': 'lift', ArrowUp: 'lift' },
     touch: () => 'lift',
   });

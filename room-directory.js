@@ -9,7 +9,7 @@ async function request(path = '', { method = 'GET', token, data, keepalive = fal
     cache: 'no-store', credentials: 'same-origin', keepalive, signal: AbortSignal.timeout(6000) });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
-    throw Object.assign(new Error(result?.error || 'Локальная служба недоступна.'), { status: response.status });
+    throw Object.assign(new Error(result?.error || 'Локальная служба недоступна'), { status: response.status });
   }
   return result;
 }
@@ -53,7 +53,7 @@ export function setupRoomDirectory({ enabled, mayJoin, fill, answer, occupied })
       heading.textContent = room.label;
       details.className = 'hint';
       details.textContent = (room.locked ? 'С паролем' : 'Открытая') + ' · ' +
-        (room.state === 'full' ? '2 из 2 занято' : room.state === 'connecting' ? 'Идёт подключение' : '1 из 2 занято') +
+        (room.state === 'full' ? '2 из 2 занято' : room.state === 'connecting' ? 'Идет подключение' : '1 из 2 занято') +
         ' · ' + room.code + (room.own ? ' · Ваша комната' : '');
       info.append(heading, details);
       const button = document.createElement('button');
@@ -81,11 +81,11 @@ export function setupRoomDirectory({ enabled, mayJoin, fill, answer, occupied })
         section.open = true;
         firstList = false;
       }
-      status.textContent = choices.length ? 'Комнат в сети: ' + choices.length : 'Пока нет запущенных комнат.';
+      status.textContent = choices.length ? 'Комнат в сети: ' + choices.length : 'Пока нет запущенных комнат';
     } catch {
       available = false;
       choices = [];
-      status.textContent = 'Для списка откройте «Парту» по адресу локальной службы. Вход по приглашению доступен ниже.';
+      status.textContent = 'Для списка откройте «Парту» по адресу локальной службы. Вход по приглашению доступен ниже';
     } finally {
       loading = false;
       draw();
@@ -103,7 +103,7 @@ export function setupRoomDirectory({ enabled, mayJoin, fill, answer, occupied })
       codeInput.value = '';
       fill(offer, selected);
     } catch (error) {
-      status.textContent = error.message || 'Не удалось получить приглашение.';
+      status.textContent = error.message || 'Не удалось получить приглашение';
     } finally {
       joining = false;
       draw();
@@ -122,7 +122,7 @@ export function setupRoomDirectory({ enabled, mayJoin, fill, answer, occupied })
     } catch (error) {
       if (token === current && error.status === 404) {
         release();
-        status.textContent = 'Запись комнаты закрылась. Можно создать новое приглашение.';
+        status.textContent = 'Запись комнаты закрылась. Можно создать новое приглашение';
       }
     } finally { reading = false; }
   }
@@ -156,7 +156,7 @@ export function setupRoomDirectory({ enabled, mayJoin, fill, answer, occupied })
     } catch (error) {
       if (generation === current) {
         release();
-        status.textContent = error.message || 'Не удалось добавить комнату в список.';
+        status.textContent = error.message || 'Не удалось добавить комнату в список';
       }
     } finally { renewing = false; }
   }

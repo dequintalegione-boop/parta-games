@@ -148,7 +148,7 @@ function paint(ctx, game) {
 export function setupCloudTower() {
   setupArcade('cloud-tower', {
     create, step, paint, scoreLabel: 'Высота, м', target: 40,
-    goal: 'Поднимитесь на 40 метров, чтобы получить двойную ставку.',
+    goal: 'Поднимитесь на 40 метров, чтобы получить двойную ставку',
     keys: { ArrowLeft: 'left', ArrowRight: 'right', a: 'left', d: 'right', ф: 'left', в: 'right' },
     touch: (ratio) => ratio < .5 ? 'left' : 'right',
   });

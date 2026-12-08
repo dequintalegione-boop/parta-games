@@ -13,13 +13,13 @@ const { values } = parseArgs({ options: {
   'behind-https-proxy': { type: 'boolean' },
 } });
 const tls = Boolean(values.cert && values.key);
-if (Boolean(values.cert) !== Boolean(values.key)) throw new Error('Укажите оба параметра: --cert и --key.');
+if (Boolean(values.cert) !== Boolean(values.key)) throw new Error('Укажите оба параметра: --cert и --key');
 const host = values.host ?? (tls ? '0.0.0.0' : '127.0.0.1');
 const port = Number(values.port ?? (tls ? 8443 : 3000));
 if (!tls && !values['behind-https-proxy'] && !['127.0.0.1', '::1', 'localhost'].includes(host)) {
-  throw new Error('Для доступа из локальной сети нужны --cert и --key.');
+  throw new Error('Для доступа из локальной сети нужны --cert и --key');
 }
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Некорректный порт.');
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Некорректный порт');
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const API = '/__parta/rooms';
@@ -64,11 +64,11 @@ function summary(room) {
 
 async function body(request) {
   if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] ?? '')) {
-    throw statusError(415, 'Ожидается JSON.');
+    throw statusError(415, 'Ожидается JSON');
   }
   if (Number(request.headers['content-length']) > 70_000) {
     request.resume();
-    throw statusError(413, 'Код комнаты слишком большой.');
+    throw statusError(413, 'Код комнаты слишком большой');
   }
   const chunks = [];
   let size = 0;
@@ -80,23 +80,23 @@ async function body(request) {
     }
     chunks.push(chunk);
   }
-  if (size > 70_000) throw statusError(413, 'Код комнаты слишком большой.');
+  if (size > 70_000) throw statusError(413, 'Код комнаты слишком большой');
   try {
     const value = JSON.parse(Buffer.concat(chunks).toString());
     if (!value || Array.isArray(value) || typeof value !== 'object') throw new Error();
     return value;
-  } catch { throw statusError(400, 'Не удалось прочитать данные.'); }
+  } catch { throw statusError(400, 'Не удалось прочитать данные'); }
 }
 
 function readSignal(value, type) {
   try {
     if (typeof value !== 'string') throw new Error();
     return decodeSignal(value, type);
-  } catch { throw statusError(400, 'Некорректный код подключения.'); }
+  } catch { throw statusError(400, 'Некорректный код подключения'); }
 }
 
 function own(request, room) {
-  if (request.headers.authorization !== 'Bearer ' + room.token) throw statusError(403, 'Доступен только владельцу комнаты.');
+  if (request.headers.authorization !== 'Bearer ' + room.token) throw statusError(403, 'Доступен только владельцу комнаты');
 }
 
 async function directory(request, response, path) {
@@ -107,13 +107,13 @@ async function directory(request, response, path) {
   const authority = values['behind-https-proxy'] ?
     request.headers['x-forwarded-host']?.split(',')[0].trim() || request.headers.host : request.headers.host;
   if (request.headers['sec-fetch-site'] === 'cross-site' || (origin && origin !== scheme + authority)) {
-    throw statusError(403, 'Откройте «Парту» по адресу локальной службы.');
+    throw statusError(403, 'Откройте «Парту» по адресу локальной службы');
   }
   if (path === API && method === 'GET') return json(response, 200, { rooms: [...rooms.values()].map(summary) });
   if (path === API && method === 'POST') {
     const { offer } = await body(request);
     const signal = readSignal(offer, 'offer');
-    if (rooms.size >= MAX_ROOMS) throw statusError(503, 'Список комнат заполнен.');
+    if (rooms.size >= MAX_ROOMS) throw statusError(503, 'Список комнат заполнен');
     const code = codeForRoom();
     const token = hostToken();
     const room = { code, token, offer, signal, label: signal.label || 'Морской бой', locked: signal.locked === true,
@@ -123,24 +123,24 @@ async function directory(request, response, path) {
   }
   const match = /^\/([2-9A-HJ-NP-Z]{6})(\/answer)?$/.exec(path.slice(API.length));
   const room = match && rooms.get(match[1]);
-  if (!room) throw statusError(404, 'Комната уже закрылась или код введён неверно.');
+  if (!room) throw statusError(404, 'Комната уже закрылась или код введен неверно');
   if (method === 'GET' && !match[2]) {
-    if (room.state !== 'waiting') throw statusError(409, 'Свободное место уже занято.');
+    if (room.state !== 'waiting') throw statusError(409, 'Свободное место уже занято');
     return json(response, 200, { offer: room.offer });
   }
   if (method === 'POST' && match[2]) {
     const { answer } = await body(request);
     const signal = readSignal(answer, 'answer');
-    if (rooms.get(room.code) !== room || room.state !== 'waiting') throw statusError(409, 'Свободное место уже занято.');
+    if (rooms.get(room.code) !== room || room.state !== 'waiting') throw statusError(409, 'Свободное место уже занято');
     if (signal.room !== room.signal.room || signal.exchange !== room.signal.exchange || signal.managed !== room.signal.managed) {
-      throw statusError(400, 'Ответ относится к другому приглашению.');
+      throw statusError(400, 'Ответ относится к другому приглашению');
     }
     room.state = 'connecting';
     room.answer = answer;
     room.answerUntil = Date.now() + JOIN_WINDOW;
     return json(response, 200, { accepted: true });
   }
-  if (match[2]) throw statusError(405, 'Метод недоступен.');
+  if (match[2]) throw statusError(405, 'Метод недоступен');
   own(request, room);
   if (method === 'DELETE') {
     rooms.delete(room.code);
@@ -148,13 +148,13 @@ async function directory(request, response, path) {
   }
   if (method === 'PUT') {
     const { connected, offer } = await body(request);
-    if (rooms.get(room.code) !== room) throw statusError(404, 'Комната уже закрылась.');
+    if (rooms.get(room.code) !== room) throw statusError(404, 'Комната уже закрылась');
     room.expires = Date.now() + LIFETIME;
     if (offer !== undefined) {
       const signal = readSignal(offer, 'offer');
       if (signal.room !== room.signal.room || signal.managed !== room.signal.managed ||
           signal.manager !== room.signal.manager || room.locked !== (signal.locked === true)) {
-        throw statusError(400, 'Новое приглашение относится к другой комнате.');
+        throw statusError(400, 'Новое приглашение относится к другой комнате');
       }
       room.offer = offer;
       room.signal = signal;
@@ -167,7 +167,7 @@ async function directory(request, response, path) {
     }
     return json(response, 200, { answer: room.answer });
   }
-  throw statusError(405, 'Метод недоступен.');
+  throw statusError(405, 'Метод недоступен');
 }
 
 async function handle(request, response) {
@@ -180,10 +180,10 @@ async function handle(request, response) {
     const asset = path === '/' ? '/index.html' : path;
     if (!['GET', 'HEAD'].includes(request.method) ||
         !/^\/(?:[a-z][a-z0-9.-]*|assets\/(?:covers\/)?[a-z0-9.-]+|vendor\/[a-z][a-z0-9.-]*)$/.test(asset) ||
-        !Object.hasOwn(types, extname(asset))) throw statusError(404, 'Файл не найден.');
+        !Object.hasOwn(types, extname(asset))) throw statusError(404, 'Файл не найден');
     const file = resolve(ROOT, '.' + asset);
     const info = await stat(file).catch(() => null);
-    if (!info?.isFile()) throw statusError(404, 'Файл не найден.');
+    if (!info?.isFile()) throw statusError(404, 'Файл не найден');
     response.writeHead(200, {
       'Content-Type': types[extname(asset)], 'Content-Length': info.size, 'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
@@ -191,7 +191,7 @@ async function handle(request, response) {
     if (request.method === 'HEAD') response.end();
     else createReadStream(file).on('error', () => response.destroy()).pipe(response);
   } catch (error) {
-    if (!response.headersSent) json(response, error.status ?? 500, { error: error.status ? error.message : 'Ошибка локальной службы.' });
+    if (!response.headersSent) json(response, error.status ?? 500, { error: error.status ? error.message : 'Ошибка локальной службы' });
     else response.destroy();
   }
 }

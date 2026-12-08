@@ -1,6 +1,6 @@
 export const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 export const colorOf = (number) => number === 0 ? 'green' : REDS.has(number) ? 'red' : 'black';
-export const COLORS = { red: 'красное', black: 'чёрное', green: 'зелёное' };
+export const COLORS = { red: 'красное', black: 'черное', green: 'зеленое' };
 
 export function randomInt(max) {
   const sample = new Uint32Array(1);
@@ -32,5 +32,5 @@ export function dicePayout(roll, prediction, stake) {
   if (prediction === 'even' || prediction === 'odd') {
     return roll % 2 === (prediction === 'even' ? 0 : 1) ? stake * 2 : 0;
   }
-  return prediction.includes(roll) ? Math.floor(stake * 6 / prediction.length) : 0;
+  return prediction.includes(roll) ? Number(BigInt(stake) * 6n / BigInt(prediction.length)) : 0;
 }

@@ -6,7 +6,7 @@ export function difficulty(id, anchor, { visible = () => true, change } = {}) {
   label.textContent = 'Сложность ';
   const select = document.createElement('select');
   select.id = id + '-difficulty';
-  select.append(...['Лёгкий', 'Средний', 'Сложный'].map((name, level) => new Option(name, level)));
+  select.append(...['Легкий', 'Средний', 'Сложный'].map((name, level) => new Option(name, level)));
   select.value = String(read(id + '-difficulty') ?? 1);
   if (!select.value) select.value = '1';
   label.append(select);
