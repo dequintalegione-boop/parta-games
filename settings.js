@@ -1,20 +1,11 @@
+import { diagnostic } from './diagnostics.js';
+import { derivePassword, makePassword } from './credentials.js';
 import { CELLS, randomFleet } from './fleet.js';
 import { read, save } from './storage.js';
 import { setTestMode, saveTestOptions, testMode, testOptions } from './test-state.js';
-import { coins, creditTestCoins } from './wallet.js';
+import { coins, adjustTestCoins } from './wallet.js';
 
 const byId = (id) => document.getElementById(id);
-const toHex = (bytes) => [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-
-async function keyFor(phrase, salt) {
-  const data = await crypto.subtle.importKey('raw', new TextEncoder().encode(phrase), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({
-    name: 'PBKDF2', hash: 'SHA-256', iterations: 150_000,
-    salt: new TextEncoder().encode(salt),
-  }, data, 256);
-  return toHex(new Uint8Array(bits));
-}
-
 export function setupSettings() {
   const version = byId('game-version');
   const dialog = byId('test-dialog');
@@ -56,13 +47,12 @@ export function setupSettings() {
     try {
       const current = read('test-password');
       if (current) {
-        if (await keyFor(phrase, current.salt) !== current.hash) {
+        if (await derivePassword(phrase, current.salt) !== current.hash) {
           error.textContent = 'Неверный пароль.';
           return;
         }
       } else {
-        const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
-        save('test-password', { salt, hash: await keyFor(phrase, salt) });
+        save('test-password', await makePassword(phrase));
         if (!read('test-password')) throw new Error();
       }
       setTestMode(true);
@@ -90,14 +80,41 @@ export function setupSettings() {
     event.preventDefault();
     const amount = byId('test-coins').valueAsNumber;
     try {
-      await creditTestCoins(amount);
-      status.textContent = 'В песочницу добавлено ' + coins.format(amount) + ' монет.';
+      const debit = event.submitter?.value === 'debit';
+      await adjustTestCoins(debit ? -amount : amount);
+      status.textContent = debit ? 'В песочнице списано ' + coins.format(amount) + ' монет.'
+        : 'В песочницу добавлено ' + coins.format(amount) + ' монет.';
     } catch (failure) {
       status.textContent = failure.message || 'Ошибка сохранения тестового баланса.';
     }
   });
 
   const tweak = byId('test-odds');
+  const reports = byId('game-diagnostic');
+  const tools = byId('game-tools');
+  const labels = [...tweak.querySelectorAll('[data-test-game]')];
+  for (const select of tweak.querySelectorAll('[name^=slot]:not([name=slots])')) {
+    select.replaceChildren(new Option('По сценарию', ''), ...[
+      'Жемчуг', 'Янтарь', 'Кристалл', 'Рубин', 'Звезда', 'Семёрка',
+    ].map((text, index) => new Option(text, index)));
+  }
+  let currentGame = 'slots';
+  const pages = new Set(['kazik', 'mines', 'room', 'fifteen', 'ttt', 'tetris', 'checkers', 'chess', 'domino', 'billiards']);
+  function placeTools() {
+    const page = location.hash.slice(1);
+    const inGame = pages.has(page);
+    const target = byId(inGame ? 'test-game-controls' : 'test-profile-controls');
+    if (tweak.parentElement !== target) target.append(addCoins, tweak, status);
+    tools.hidden = !inGame;
+    tweak.hidden = inGame && page !== 'kazik';
+    for (const label of labels) label.hidden = inGame && label.dataset.testGame !== currentGame;
+    reports.textContent = diagnostic(page === 'kazik' ? currentGame : page)
+      || 'Тестовые действия и баланс доступны только в этой вкладке.';
+  }
+  window.addEventListener('hashchange', placeTools);
+  window.addEventListener('parta-diagnostics', placeTools);
+  window.addEventListener('parta-kazik-game', ({ detail }) => { currentGame = detail; placeTools(); });
+  placeTools();
   const fields = [...tweak.querySelectorAll('input, select')];
   const options = testOptions();
   for (const field of fields) if (options[field.name] !== undefined) field.value = options[field.name];
@@ -108,15 +125,20 @@ export function setupSettings() {
       if (field.value !== '') values[field.name] = Number(field.value);
     }
     saveTestOptions(values);
-    status.textContent = 'Настройки будут применены к следующим тестовым раундам.';
+    status.textContent = 'Настройки сохранены для тестового раунда.';
+    window.dispatchEvent(new Event('parta-test-options'));
   });
   byId('test-reset-odds').addEventListener('click', () => {
     tweak.reset();
     saveTestOptions({});
     status.textContent = 'Тестовые результаты снова случайные.';
+    window.dispatchEvent(new Event('parta-test-options'));
   });
 
   const field = byId('test-fleet');
+  const trainingLink = byId('room-training-link');
+  trainingLink.hidden = false;
+  trainingLink.addEventListener('click', () => { byId('profile-settings').open = true; });
   const reveal = byId('test-fleet-reveal');
   let fleet = randomFleet();
   const fired = new Set();

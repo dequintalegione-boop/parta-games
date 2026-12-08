@@ -1,3 +1,5 @@
+import { testMode } from './test-state.js';
+import { setDiagnostic } from './diagnostics.js';
 import { recordGame } from './profile.js';
 import { read, save } from './storage.js';
 
@@ -92,6 +94,12 @@ export function setupMines() {
   }
 
   function render() {
+    if (testMode) {
+      setDiagnostic('mines', mines
+        ? 'Мины, строка:столбец · ' + [...mines].sort((a, b) => a - b).map((cell) =>
+          (Math.floor(cell / SIZE) + 1) + ':' + (cell % SIZE + 1)).join(', ')
+        : 'Мины расставятся после первого хода.');
+    }
     status.textContent = result || 'Флаги: ' + flags.size + ' / ' + MINES;
     if (best) status.textContent += ' · Рекорд: ' + best + ' с';
     flagButton.setAttribute('aria-pressed', flagMode);

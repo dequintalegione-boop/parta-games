@@ -1,4 +1,3 @@
-import { testMode, testOptions } from './test-state.js';
 import { randomInt } from './chance.js';
 import { formatMultiplier, recentFlights, recordBet } from './profile.js';
 import { coins, discardRound, reserve, settle } from './wallet.js';
@@ -6,7 +5,12 @@ import { coins, discardRound, reserve, settle } from './wallet.js';
 const byId = (id) => document.getElementById(id);
 const valueAt = (seconds) => Math.exp(seconds / 4.2);
 
-export function setupRocket({ say, changed }) {
+export function randomCrash() {
+  const sample = randomInt(1_000_000) / 1_000_000;
+  return Math.max(1.02, Math.min(100, Math.floor(98 / (1 - sample)) / 100));
+}
+
+export function setupRocket({ say, changed, ended }) {
   const visual = byId('rocket-visual');
   const label = byId('rocket-value');
   const marker = byId('rocket-cash-marker');
@@ -130,6 +134,7 @@ export function setupRocket({ say, changed }) {
       say(error.message || 'Ошибка сохранения ставки.');
     } finally {
       flight = null;
+      ended();
       changed();
     }
   }
@@ -147,11 +152,9 @@ export function setupRocket({ say, changed }) {
     requestAnimationFrame(tick);
   }
 
-  async function start(amount) {
+  async function start(amount, crash = randomCrash()) {
     const id = 'flight:' + crypto.randomUUID();
     await reserve(id, amount);
-    const sample = randomInt(1_000_000) / 1_000_000;
-    const crash = (testMode ? testOptions().rocket : undefined) ?? Math.max(1.02, Math.min(100, Math.floor(98 / (1 - sample)) / 100));
     flight = { id, amount, crash, start: performance.now(), duration: 4.2 * Math.log(crash), cash: null, payment: null, finishing: false };
     draw(0, 1, 'flying');
     say('Ракетка в полёте.');
@@ -184,6 +187,12 @@ export function setupRocket({ say, changed }) {
   draw(0, 1);
   return {
     start, cashOut, renderHistory,
+    setCrash(crash) {
+      if (!flight || flight.finishing || !Number.isFinite(crash) || crash < 1.02 || crash > 100) return false;
+      flight.crash = crash;
+      flight.duration = 4.2 * Math.log(crash);
+      return true;
+    },
     get active() { return Boolean(flight); },
     get canCash() { return Boolean(flight && !flight.cash && !flight.finishing); },
   };

@@ -1,3 +1,4 @@
+import { setDiagnostic } from './diagnostics.js';
 import { testMode, testOptions } from './test-state.js';
 import { randomInt } from './chance.js';
 
@@ -39,14 +40,22 @@ export function setupDurak(root, onFinish) {
     return lowest(game.hands[0]) <= lowest(game.hands[1]) ? 0 : 1;
   }
 
-  function begin() {
+  function prepare() {
     const deck = shuffledDeck();
     const trump = deck.at(-1).suit;
     const hand = testMode && testOptions().durak === 1
       ? deck.filter((card) => card.suit === trump && card.rank >= 2).slice(0, 6)
       : deck.slice(0, 6);
     for (const card of hand) deck.splice(deck.indexOf(card), 1);
-    game = { deck, trump, hands: [hand, deck.splice(0, 6)], board: [], attacker: 0, cap: 0, result: '' };
+    return { deck, trump, hands: [hand, deck.splice(0, 6)], board: [], attacker: 0, cap: 0, result: '' };
+  }
+
+  const cardNames = (cards) => cards.map(({ suit, label }) => label + suit).join(' ') || '—';
+  const preview = (state) => 'Карты соперника ' + cardNames(state.hands[1]) +
+    ' · Колода по порядку ' + cardNames(state.deck);
+
+  function begin(state = prepare()) {
+    game = state;
     startTurn(openingAttacker());
     react();
     render();
@@ -129,6 +138,7 @@ export function setupDurak(root, onFinish) {
 
   function render() {
     if (!game) return;
+    if (testMode && !game.result) setDiagnostic('durak', preview(game));
     header.textContent = 'Козырь ' + game.trump + ' · В колоде: ' + game.deck.length + ' · У соперника: ' + game.hands[1].length;
     table.replaceChildren(...game.board.map(({ attack, defense }) => {
       const pair = document.createElement('div');
@@ -159,5 +169,5 @@ export function setupDurak(root, onFinish) {
     onFinish(game.result);
     render();
   });
-  return { begin };
+  return { begin, prepare, preview };
 }

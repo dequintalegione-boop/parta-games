@@ -264,3 +264,24 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 #test-dialog { margin: auto; width: min(460px, calc(100% - 24px)); }
 #test-dialog::backdrop { background: #14251dc4; }
 #test-error { font-size: .85rem; color: #8a483b; }
+.room-create-form label, #join-password-wrap { display: grid; gap: 5px; }
+.room-create-form input, #join-password { width: min(285px, 100%); background: #fbfcf8; border: 1px solid #b7c8b9; border-radius: 8px; padding: 8px; }
+.test-game-tools { position: fixed; z-index: 4; right: 12px; bottom: 12px; margin: 0; max-height: 65vh; overflow-y: auto; width: min(390px, calc(100vw - 24px)); box-shadow: 0 12px 40px #17372c22; }
+.test-game-tools:not([open]) { width: auto; padding: 8px 12px; }
+.test-game-tools summary { cursor: pointer; color: var(--green); font-weight: 750; }
+#game-diagnostic { margin-top: 12px; font-size: .88rem; overflow-wrap: anywhere; }
+.chess-field { grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 470px; gap: 1px; border: 1px solid #9a8b73; }
+.chess-field .cell { border-radius: 0; font-size: clamp(1.05rem, 5vw, 2.45rem); color: #23332a; }
+.chess-field .light { background: #e9e9cf; }
+.chess-field .dark { background: #9cbd9c; }
+.chess-field .cell[data-piece=w] { color: #fffaf0; text-shadow: -1px 0 #31463a, 0 1px #31463a, 1px 0 #31463a, 0 -1px #31463a; }
+.chess-field .cell.selected, .chess-field .cell.target { background: #e1bf76; }
+#chess-mode, #domino-count, #billiards-mode { padding: 5px 8px; border: 1px solid #b7c8b9; border-radius: 8px; color: var(--ink); background: #fbfcf8; }
+.domino-strip { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 48px; margin-block: 9px; }
+.domino-piece { display: inline-flex; height: 39px; color: var(--ink); background: #f4eddd; border: 1px solid #d5c9b2; padding: 3px; border-radius: 6px; font-size: .99rem; font-weight: 750; }
+.domino-piece span { display: grid; place-items: center; width: 23px; }
+.domino-piece span + span { border-left: 1px solid #c8b99a; }
+.domino-piece:disabled { opacity: .46; }
+#billiards-field { display: block; width: min(100%, 720px); height: auto; border-radius: 11px; }
+.billiards-controls { margin: 11px 0 7px; }
+.billiards-controls label { display: grid; gap: 3px; font-size: .84rem; }

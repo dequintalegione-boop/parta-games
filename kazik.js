@@ -1,9 +1,10 @@
 import { testMode, testOptions } from './test-state.js';
 import { balance, coins, discardRound, playStake, reserve, settle } from './wallet.js';
-import { COLORS, colorOf, dicePayout, randomInt, rouletteMultiplier } from './chance.js';
-import { setupRocket } from './rocket.js';
-import { recordBet } from './profile.js';
-import { setupRouletteDuel } from './roulette-duel.js';
+import { COLORS, colorOf, dicePayout, randomInt, rouletteMultiplier, validRoulettePrediction } from './chance.js';
+import { randomCrash, setupRocket } from './rocket.js';
+import { formatMultiplier, recordBet } from './profile.js';
+import { setDiagnostic } from './diagnostics.js';
+import { setupDuel } from './duel.js';
 import { setupDurak } from './durak.js';
 
 const byId = (id) => document.getElementById(id);
@@ -32,6 +33,39 @@ const kinds = {
 const colors = [['red', 'Красное'], ['black', 'Чёрное'], ['green', 'Зелёный ноль']];
 const parity = [['even', 'Чётное'], ['odd', 'Нечётное']];
 const coinSides = [['0', 'Орёл'], ['1', 'Решка']];
+const slotBets = [['3', 'Без совпадений'], ['2', 'Пара'], ['1', 'Три одинаковых']];
+const drawValue = (entropy, size) => Number.parseInt(entropy.slice(0, 13), 16) % size;
+function slotSymbolIndex(number) {
+  return symbols.findIndex(({ weight }) => (number -= weight) < 0);
+}
+const diceFacesValid = (value) => /^[1-6]{1,6}$/.test(value) && new Set(value).size === value.length;
+const duels = {
+  roulette: {
+    topic: 'roulette', history: 'duel', valid: validRoulettePrediction,
+    draw: (entropy) => drawValue(entropy, 37),
+    guessed: (outcome, bet) => rouletteMultiplier(outcome, bet) > 0,
+    label: (outcome) => outcome + ' · ' + COLORS[colorOf(outcome)],
+  },
+  coin: {
+    topic: 'coin-duel', history: 'coin-duel', valid: (bet) => bet === '0' || bet === '1',
+    draw: (entropy) => drawValue(entropy, 2), guessed: (outcome, bet) => String(outcome) === bet,
+    label: (outcome) => coinSides[outcome][1],
+  },
+  dice: {
+    topic: 'dice-duel', history: 'dice-duel',
+    valid: (bet) => typeof bet === 'string' && (bet === 'even' || bet === 'odd' || diceFacesValid(bet)),
+    draw: (entropy) => drawValue(entropy, 6) + 1,
+    guessed: (outcome, bet) => dicePayout(outcome, diceFacesValid(bet) ? [...bet].map(Number) : bet, 1) > 0,
+    label: (outcome) => 'Выпало ' + outcome,
+  },
+  slots: {
+    topic: 'slots-duel', history: 'slots-duel', valid: (bet) => ['1', '2', '3'].includes(bet),
+    draw: (entropy) => Array.from({ length: 3 }, (_, index) =>
+      slotSymbolIndex(Number.parseInt(entropy.slice(index * 8, index * 8 + 8), 16) % 100)),
+    guessed: (outcome, bet) => new Set(outcome).size === Number(bet),
+    label: (outcome) => outcome.map((index) => symbols[index].name).join(' · '),
+  },
+};
 const rouletteNumbers = Array.from({ length: 37 }, (_, number) => [number, number]);
 
 function setOptions(select, options) {
@@ -39,8 +73,7 @@ function setOptions(select, options) {
 }
 
 function pickSymbol() {
-  let index = randomInt(100);
-  return symbols.find(({ weight }) => (index -= weight) < 0);
+  return symbols[slotSymbolIndex(randomInt(100))];
 }
 
 export function setupKazik(room) {
@@ -74,16 +107,20 @@ export function setupKazik(room) {
   });
   const result = byId('kazik-status');
   let game = 'slots';
-  let rouletteMode = 'solo';
+  const gameModes = {};
+  const lan = () => gameModes[game] === 'lan';
   let busy = false;
   let cardBet = null;
-  let duelView = {};
-  const duel = setupRouletteDuel(room, (view) => {
-    duelView = view;
-    if (game === 'roulette' && rouletteMode === 'lan') updateDuel();
-  });
+  const upcoming = new Map();
+  const views = {};
+  const setups = Object.fromEntries(Object.entries(duels).map(([name, rules]) => [
+    name, setupDuel(room, rules, (view) => {
+      views[name] = view;
+      if (game === name && lan()) updateDuel();
+    }),
+  ]));
   const say = (message) => { result.textContent = message; };
-  const rocket = setupRocket({ say, changed: render });
+  const rocket = setupRocket({ say, changed: render, ended: () => { upcoming.delete('rocket'); prepare(); } });
   const durak = setupDurak(byId('durak-visual'), async (outcome) => {
     const { id, amount } = cardBet;
     try {
@@ -97,6 +134,8 @@ export function setupKazik(room) {
       say(error.message || 'Ошибка сохранения ставки.');
     } finally {
       cardBet = null;
+      upcoming.delete('durak');
+      prepare();
       render();
     }
   });
@@ -107,10 +146,15 @@ export function setupKazik(room) {
   }
 
   function updateDuel() {
-    const { connected, outcome, message, waiting, next } = duelView;
+    const { connected, outcome, message, waiting, next } = views[game] ?? {};
     byId('roulette-link').hidden = connected;
-    if (outcome) showNumber(outcome.number);
-    else {
+    if (outcome) {
+      const value = outcome.number;
+      if (game === 'roulette') showNumber(value);
+      if (game === 'coin') byId('coin-visual').textContent = value === 0 ? 'О' : 'Р';
+      if (game === 'dice') byId('dice-visual').textContent = '⚀⚁⚂⚃⚄⚅'[value - 1];
+      if (game === 'slots') reels.forEach((reel, index) => drawReel(reel, symbols[value[index]]));
+    } else if (game === 'roulette') {
       roulette.textContent = '–';
       delete roulette.dataset.color;
     }
@@ -119,6 +163,7 @@ export function setupKazik(room) {
     stake.disabled = waiting || Boolean(outcome);
     guess.disabled = stake.disabled;
     kind.disabled = stake.disabled;
+    dicePicks.disabled = stake.disabled;
     say(message ?? 'Подключите соперника и сделайте прогноз.');
   }
 
@@ -128,25 +173,28 @@ export function setupKazik(room) {
       byId(settings.visual).hidden = name !== game;
     }
     const settings = games[game];
-    const lan = game === 'roulette' && rouletteMode === 'lan';
     byId('kazik-title').textContent = settings.name;
-    byId('kazik-rules').textContent = lan
-      ? 'Оба игрока выбирают цвет, чётность или число. Один угадавший забирает весь банк. Если угадали оба, ставки возвращаются. Если никто не угадал, банк сгорает.'
+    byId('kazik-rules').textContent = lan()
+      ? 'Оба игрока делают прогноз. Один угадавший забирает весь банк. Если угадали оба, ставки возвращаются. Если никто не угадал, банк сгорает.'
       : settings.rules;
     byId('bet-kind-wrap').hidden = !kinds[game];
     dicePicks.hidden = game !== 'dice' || kind.value !== 'faces';
-    byId('guess-wrap').hidden = game !== 'roulette' && game !== 'coin' && !(game === 'dice' && kind.value === 'parity');
-    byId('slot-payouts').hidden = game !== 'slots';
-    byId('roulette-modes').hidden = game !== 'roulette' || testMode;
+    byId('guess-wrap').hidden = game !== 'roulette' && game !== 'coin' && !(game === 'dice' && kind.value === 'parity') && !(game === 'slots' && lan());
+    byId('slot-payouts').hidden = game !== 'slots' || lan();
+    byId('roulette-modes').hidden = !duels[game] || testMode;
+    for (const button of byId('roulette-modes').children) {
+      button.setAttribute('aria-pressed', button.dataset.rouletteMode === (gameModes[game] ?? 'solo'));
+    }
     byId('roulette-link').hidden = true;
     guess.disabled = false;
     kind.disabled = false;
+    dicePicks.disabled = false;
     stake.disabled = (game === 'durak' && Boolean(cardBet)) || (game === 'rocket' && rocket.active);
     submit.disabled = busy || (game === 'durak' && Boolean(cardBet));
     submit.hidden = rocket.active;
     submit.textContent = settings.action;
     cashOut.hidden = !rocket.canCash;
-    if (lan) updateDuel();
+    if (lan()) updateDuel();
   }
 
   function drawReel(reel, symbol) {
@@ -155,14 +203,42 @@ export function setupKazik(room) {
     reel.label.textContent = symbol.name;
   }
 
+  function nextValue(name) {
+    const config = testMode ? testOptions() : {};
+    if (name === 'slots') {
+      const preset = config.slots;
+      const base = preset === 0 ? symbols.slice(0, 3) : preset === 1 ? [symbols[0], symbols[0], symbols[1]]
+        : preset === 2 ? Array(3).fill(symbols.at(-1)) : Array.from({ length: 3 }, pickSymbol);
+      return base.map((symbol, index) => symbols[config['slot' + (index + 1)]] ?? symbol);
+    }
+    if (name === 'rocket') return config.rocket ?? randomCrash();
+    if (name === 'dice') return config.dice ?? (randomInt(6) + 1);
+    if (name === 'coin') return config.coin ?? randomInt(2);
+    if (name === 'roulette') return config.roulette ?? randomInt(37);
+    return durak.prepare();
+  }
+
+  function prepare() {
+    if (!testMode || rocket.active || cardBet) return;
+    if (!upcoming.has(game)) upcoming.set(game, nextValue(game));
+    const value = upcoming.get(game);
+    const preview = game === 'slots' ? value.map(({ name }) => name).join(' · ')
+      : game === 'rocket' ? formatMultiplier(value) : game === 'coin' ? coinSides[value][1]
+      : game === 'durak' ? durak.preview(value) : String(value);
+    setDiagnostic(game, 'Следующий раунд: ' + preview);
+  }
+
+  function takePrepared(name) {
+    return testMode && upcoming.has(name) ? upcoming.get(name) : nextValue(name);
+  }
+
   async function spin(amount) {
-    const preset = testMode ? testOptions().slots : null;
-    const chosen = preset === 0 ? symbols.slice(0, 3) : preset === 1 ? [symbols[0], symbols[0], symbols[1]]
-      : preset === 2 ? Array(3).fill(symbols.at(-1)) : Array.from({ length: 3 }, pickSymbol);
+    const chosen = takePrepared('slots');
     const matches = new Set(chosen).size;
     const payout = amount * (matches === 1 ? chosen[0].payout : matches === 2 ? 1 : 0);
     await playStake(amount, payout);
     await recordBet('slots', amount, payout);
+    upcoming.delete('slots');
     const machine = byId('slot-machine');
     machine.classList.remove('win');
     machine.classList.add('spinning');
@@ -183,23 +259,21 @@ export function setupKazik(room) {
   }
 
   async function resolveGuess(amount, prediction) {
-    const preset = testMode ? testOptions()[game] : undefined;
-    let outcome, label, payout;
+    const outcome = takePrepared(game);
+    let label, payout;
     if (game === 'roulette') {
-      outcome = preset ?? randomInt(37);
       payout = amount * rouletteMultiplier(outcome, prediction);
       label = outcome + ' · ' + COLORS[colorOf(outcome)];
     } else if (game === 'dice') {
-      outcome = preset ?? (randomInt(6) + 1);
       payout = dicePayout(outcome, prediction, amount);
       label = 'Выпало ' + outcome;
     } else {
-      outcome = preset ?? randomInt(2);
       payout = prediction === String(outcome) ? amount * 2 : 0;
       label = coinSides[outcome][1];
     }
     await playStake(amount, payout);
     await recordBet(game, amount, payout, { detail: outcome });
+    upcoming.delete(game);
     if (game === 'roulette') {
       wheel.classList.add('rolling');
       if (!reducedMotion()) await wait(680);
@@ -214,7 +288,8 @@ export function setupKazik(room) {
   }
 
   function renderGuessOptions() {
-    if (game === 'coin') setOptions(guess, coinSides);
+    if (game === 'slots' && lan()) setOptions(guess, slotBets);
+    else if (game === 'coin') setOptions(guess, coinSides);
     else if (kind.value === 'parity') setOptions(guess, parity);
     else if (kind.value === 'number') setOptions(guess, rouletteNumbers);
     else if (kind.value === 'color') setOptions(guess, colors);
@@ -237,6 +312,8 @@ export function setupKazik(room) {
     const button = event.target.closest('[data-game]');
     if (!button || busy || rocket.active || cardBet || button.dataset.game === game) return;
     game = button.dataset.game;
+    window.dispatchEvent(new CustomEvent('parta-kazik-game', { detail: game }));
+    prepare();
     setOptions(kind, kinds[game] ?? []);
     renderGuessOptions();
     if (game === 'rocket') rocket.renderHistory();
@@ -247,11 +324,9 @@ export function setupKazik(room) {
   byId('roulette-modes').addEventListener('click', (event) => {
     const button = event.target.closest('[data-roulette-mode]');
     if (!button || busy) return;
-    rouletteMode = button.dataset.rouletteMode;
-    for (const mode of event.currentTarget.children) {
-      mode.setAttribute('aria-pressed', mode === button);
-    }
-    if (rouletteMode === 'solo') say('');
+    gameModes[game] = button.dataset.rouletteMode;
+    if (!lan()) say('');
+    if (game === 'slots') renderGuessOptions();
     render();
   });
 
@@ -262,24 +337,32 @@ export function setupKazik(room) {
     const amount = stake.valueAsNumber;
     render();
     try {
-      if (game === 'roulette' && rouletteMode === 'lan') {
-        if (duelView.outcome) await duel.next();
-        else await duel.bet(amount, guess.value);
+      if (lan()) {
+        if (views[game]?.outcome) await setups[game].next();
+        else {
+          const picked = prediction();
+          await setups[game].bet(amount, Array.isArray(picked) ? picked.join('') : picked);
+        }
       } else if (game === 'slots') await spin(amount);
-      else if (game === 'rocket') await rocket.start(amount);
+      else if (game === 'rocket') {
+        const crash = takePrepared('rocket');
+        await rocket.start(amount, crash);
+        if (testMode) setDiagnostic('rocket', 'Падение в этом полёте: ' + formatMultiplier(crash));
+      }
       else if (game === 'durak') {
         const id = 'durak:' + crypto.randomUUID();
         await reserve(id, amount);
         cardBet = { id, amount };
         say('Выберите карту для хода или возьмите карты со стола.');
-        durak.begin();
+        durak.begin(takePrepared('durak'));
       }
       else await resolveGuess(amount, prediction());
     } catch (error) {
-      if (game === 'roulette' && rouletteMode === 'lan') duel.showError(error.message);
+      if (lan()) setups[game].showError(error.message);
       else say(error.message || 'Не удалось сохранить ставку.');
     } finally {
       busy = false;
+      prepare();
       render();
     }
   });
@@ -294,6 +377,15 @@ export function setupKazik(room) {
   function renderBalance() { byId('coin-balance').textContent = coins.format(balance()); }
   window.addEventListener('storage', renderBalance);
   window.addEventListener('parta-wallet', renderBalance);
+  window.addEventListener('parta-test-options', () => {
+    upcoming.clear();
+    const crash = testOptions().rocket;
+    if (game === 'rocket' && testMode && rocket.setCrash(crash)) {
+      setDiagnostic('rocket', 'Падение в этом полёте: ' + formatMultiplier(crash));
+    }
+    prepare();
+  });
   renderBalance();
+  prepare();
   render();
 }

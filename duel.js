@@ -1,19 +1,19 @@
-import { COLORS, colorOf, hash, rouletteMultiplier, validRoulettePrediction } from './chance.js';
+import { hash } from './chance.js';
 import { recordBet } from './profile.js';
 import { read, save } from './storage.js';
 import { coins, discardRound, reserve, settle, validStake } from './wallet.js';
 
-const TOPIC = 'roulette';
 const isCommitment = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const isSecret = (value) => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value);
 const newRound = (number) => ({ number, mine: null, theirs: null, outcome: null, next: false, otherNext: false });
 
-export function setupRouletteDuel(room, render) {
+export function setupDuel(room, rules, render) {
+  const { topic, history, valid, draw, guessed, label } = rules;
   let connection = {};
   let round = newRound(1);
   let error = '';
   let queue = Promise.resolve();
-  const key = () => 'roulette:' + connection.id;
+  const key = () => topic + ':' + connection.id;
   const roundId = () => key() + ':' + round.number;
   const commitment = ({ amount, color, secret }) => hash(JSON.stringify([roundId(), amount, color, secret]));
 
@@ -24,7 +24,7 @@ export function setupRouletteDuel(room, render) {
     if (connected) {
       if (outcome) {
         const { number, payout } = outcome;
-        message = number + ' · ' + COLORS[colorOf(number)] + '. ';
+        message = label(number) + '. ';
         message += payout === mine.amount ? 'Ставка возвращена.' : payout
           ? 'Вы забрали ' + coins.format(payout) + ' монет.' : 'Ставка сгорела.';
         if (next) message += ' Ждём соперника.';
@@ -45,7 +45,7 @@ export function setupRouletteDuel(room, render) {
     const { mine, theirs, number, next } = round;
     const bet = mine?.funded ? { amount: mine.amount, color: mine.color, commit: mine.commit } : null;
     if (bet && theirs) bet.secret = mine.secret;
-    room.send(TOPIC, { number, next, bet });
+    room.send(topic, { number, next, bet });
   }
 
   function run(action) {
@@ -77,12 +77,11 @@ export function setupRouletteDuel(room, render) {
     const { mine, theirs } = round;
     if (round.outcome || !mine?.funded || !theirs?.secret) return;
     const entropy = await hash([roundId(), ...[mine.secret, theirs.secret].sort()].join(':'));
-    const number = Number.parseInt(entropy.slice(0, 13), 16) % 37;
-    const guessed = rouletteMultiplier(number, mine.color) > 0;
-    const otherGuessed = rouletteMultiplier(number, theirs.color) > 0;
-    const payout = !guessed ? 0 : otherGuessed ? mine.amount : mine.amount + theirs.amount;
+    const number = draw(entropy);
+    const payout = !guessed(number, mine.color) ? 0
+      : guessed(number, theirs.color) ? mine.amount : mine.amount + theirs.amount;
     await settle(roundId(), payout);
-    await recordBet('duel', mine.amount, payout, { id: roundId(), detail: number });
+    await recordBet(history, mine.amount, payout, { id: roundId(), detail: Array.isArray(number) ? number.join('') : number });
     round.outcome = { number, payout };
     store();
   }
@@ -99,7 +98,7 @@ export function setupRouletteDuel(room, render) {
 
   room.onConnection((next) => {
     void run(async () => {
-      if (connection.id !== next.id) round = next.id ? (read('roulette:' + next.id) ?? newRound(1)) : newRound(1);
+      if (connection.id !== next.id) round = next.id ? (read(topic + ':' + next.id) ?? newRound(1)) : newRound(1);
       connection = next;
       error = '';
       show();
@@ -110,13 +109,13 @@ export function setupRouletteDuel(room, render) {
     }).catch((failure) => showError(failure.message));
   });
 
-  room.onMessage(TOPIC, (message, source) => {
+  room.onMessage(topic, (message, source) => {
     void run(async () => {
       if (!message || source.id !== connection.id || !connection.connected) return;
       if (message.number === round.number + 1 && round.next && round.outcome) await advance();
       if (message.number !== round.number) return;
       const bet = message.bet;
-      if (bet && validStake(bet.amount) && validRoulettePrediction(bet.color) && isCommitment(bet.commit)) {
+      if (bet && validStake(bet.amount) && valid(bet.color) && isCommitment(bet.commit)) {
         const previous = round.theirs;
         if (previous && (previous.commit !== bet.commit || previous.amount !== bet.amount || previous.color !== bet.color)) return;
         const secret = isSecret(bet.secret) && await commitment(bet) === bet.commit ? bet.secret : null;
@@ -139,7 +138,7 @@ export function setupRouletteDuel(room, render) {
     showError,
     bet(amount, color) {
       return run(async () => {
-        if (!connection.connected || room.connection().moderating || round.mine || !validStake(amount) || !validRoulettePrediction(color)) {
+        if (!connection.connected || room.connection().moderating || round.mine || !validStake(amount) || !valid(color)) {
           throw new Error('Проверьте ставку и подключение к комнате.');
         }
         error = '';

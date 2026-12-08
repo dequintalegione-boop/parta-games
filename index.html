@@ -54,6 +54,9 @@
         <a class="game-card compact-card" href="#ttt"><span class="game-glyph cross-glyph" aria-hidden="true">×○</span><div class="card-info"><div><p class="mode">Соло · 2 игрока</p><h3>Крестики-нолики</h3></div></div></a>
         <a class="game-card compact-card" href="#fifteen"><span class="game-glyph fifteen-glyph" aria-hidden="true">15</span><div class="card-info"><div><p class="mode">Соло</p><h3>Пятнашки</h3></div></div></a>
         <a class="game-card compact-card" href="#checkers"><span class="game-glyph checkers-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">2 игрока</p><h3>Шашки</h3></div></div></a>
+        <a class="game-card compact-card" href="#chess"><span class="game-glyph checkers-glyph" aria-hidden="true">♞</span><div class="card-info"><div><p class="mode">2 игрока</p><h3>Шахматы</h3></div></div></a>
+        <a class="game-card compact-card" href="#domino"><span class="game-glyph fifteen-glyph" aria-hidden="true">⁝</span><div class="card-info"><div><p class="mode">2–4 игрока</p><h3>Домино</h3></div></div></a>
+        <a class="game-card compact-card" href="#billiards"><span class="game-glyph blocks-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">Тренировка · 2 игрока</p><h3>Бильярд</h3></div></div></a>
       </div>
     </section>
     <section id="mines" class="game-page" data-page hidden>
@@ -75,7 +78,7 @@
       <a class="back" href="#home">← К играм</a>
       <h1>Морской бой</h1>
       <div class="panel" id="connection">
-        <h2>Комната</h2>
+        <h2 id="room-title">Комната</h2>
         <p class="hint">Подключите два устройства к одной локальной сети. Обменяйтесь приглашением и ответом, чтобы начать игру.</p>
         <div class="actions connection-actions">
           <button type="button" class="button primary" id="create-room">Создать комнату</button>
@@ -84,6 +87,11 @@
           <button type="button" class="button outline" id="leave-room" hidden>Отключиться</button>
           <button type="button" class="button outline" id="remove-guest" hidden>Исключить участника</button>
         </div>
+        <form class="signal room-create-form" id="room-create-form" hidden>
+          <label>Название комнаты<input id="room-name" maxlength="40" placeholder="Морской бой"></label>
+          <label>Пароль для входа<input id="room-password" type="password" maxlength="128" autocomplete="new-password" placeholder="Пусто для открытой комнаты"></label>
+          <button type="submit" class="button primary">Создать приглашение</button>
+        </form>
         <div class="signal" id="signal-send" hidden>
           <label for="signal-out" id="signal-output-label"></label>
           <textarea id="signal-out" rows="3" readonly></textarea>
@@ -92,10 +100,12 @@
         <form class="signal" id="signal-receive" hidden>
           <label for="signal-in" id="signal-input-label"></label>
           <textarea id="signal-in" rows="3" required maxlength="64000"></textarea>
+          <label id="join-password-wrap" hidden>Пароль комнаты<input id="join-password" type="password" maxlength="128" autocomplete="current-password"></label>
           <label class="file-label">Или выберите файл <input type="file" id="load-code" accept=".txt,text/plain"></label>
           <button type="submit" class="button primary" id="submit-code"></button>
         </form>
         <p class="room-status" id="room-status" role="status">Комната пока не подключена.</p>
+        <a id="room-training-link" href="#profile" class="button outline" hidden>Тренировочное поле в профиле</a>
         <a id="room-kazik" href="#kazik" class="button outline" hidden>Перейти в Казик</a>
       </div>
       <div id="chat-room"></div>
@@ -156,7 +166,7 @@
         <div class="kazik-controls">
           <h2 id="kazik-title">Слоты</h2>
           <p id="kazik-rules"></p>
-          <div id="roulette-modes" class="kazik-modes" hidden>
+          <div id="roulette-modes" class="kazik-modes" aria-label="Режим ставки" hidden>
             <button type="button" data-roulette-mode="solo" aria-pressed="true">Соло</button>
             <button type="button" data-roulette-mode="lan" aria-pressed="false">Вдвоём по сети</button>
           </div>
@@ -195,9 +205,9 @@
       <a class="back" href="#home">← К играм</a><h1>Крестики-нолики</h1>
       <div class="panel">
         <div class="game-toolbar"><p id="ttt-status" role="status"></p>
-          <div class="actions"><label>Режим <select id="ttt-mode"><option value="bot">Против компьютера</option><option value="local">Вдвоём на одном экране</option></select></label>
+          <div class="actions"><label>Режим <select id="ttt-mode"><option value="bot">Против компьютера</option><option value="local">Вдвоём на одном экране</option><option value="lan">По локальной сети</option></select></label>
           <button type="button" class="button primary" id="new-ttt">Новая игра</button></div>
-        </div><div id="ttt-field" class="field ttt-field" aria-label="Поле крестиков-ноликов"></div>
+        </div><p id="ttt-lan" class="hint" hidden><a href="#room">Подключить соперника в комнате</a></p><div id="ttt-field" class="field ttt-field" aria-label="Поле крестиков-ноликов"></div>
       </div>
     </section>
     <section id="fifteen" class="game-page" data-page hidden>
@@ -211,9 +221,62 @@
     <section id="checkers" class="game-page" data-page hidden>
       <a class="back" href="#home">← К играм</a><h1>Шашки</h1>
       <div class="panel">
-        <div class="game-toolbar"><p id="checkers-status" role="status"></p><button type="button" class="button primary" id="new-checkers">Новая игра</button></div>
+        <div class="game-toolbar"><p id="checkers-status" role="status"></p><div class="actions"><label>Режим <select id="checkers-mode"><option value="local">На одном экране</option><option value="lan">По локальной сети</option></select></label><button type="button" class="button primary" id="new-checkers">Новая игра</button></div></div>
+        <p id="checkers-lan" class="hint" hidden><a href="#room">Подключить соперника в комнате</a></p>
         <div id="checkers-field" class="field fleet checkers-field" aria-label="Шашечная доска"></div>
-        <p class="hint">Вдвоём на одном экране. Взятия обязательны, простые шашки могут бить назад, дамки ходят по всей диагонали.</p>
+        <p class="hint">Взятия обязательны, простые шашки могут бить назад, дамки ходят по всей диагонали.</p>
+      </div>
+    </section>
+    <section id="chess" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Шахматы</h1>
+      <div class="panel">
+        <div class="game-toolbar"><p id="chess-status" role="status"></p><div class="actions">
+          <label>Режим <select id="chess-mode"><option value="local">На одном экране</option><option value="lan">По локальной сети</option></select></label>
+          <button type="button" class="button primary" id="new-chess">Новая игра</button></div>
+        </div>
+        <p id="chess-lan" class="hint" hidden><a href="#room">Подключить соперника в комнате</a></p>
+        <div id="chess-field" class="field chess-field" aria-label="Шахматная доска"></div>
+        <dialog id="chess-promotion" class="panel">
+          <form method="dialog"><h2>Превращение пешки</h2><div class="actions">
+            <button type="submit" class="button outline" value="q">Ферзь</button>
+            <button type="submit" class="button outline" value="r">Ладья</button>
+            <button type="submit" class="button outline" value="b">Слон</button>
+            <button type="submit" class="button outline" value="n">Конь</button>
+          </div></form>
+        </dialog>
+      </div>
+    </section>
+    <section id="domino" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Домино</h1>
+      <div class="panel">
+        <div class="game-toolbar"><p id="domino-status" role="status"></p>
+          <div class="actions"><label>Игроков <select id="domino-count"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+          <button type="button" class="button primary" id="new-domino">Новая игра</button></div>
+        </div>
+        <p id="domino-score" class="hint"></p>
+        <div id="domino-line" class="domino-strip" aria-label="Цепочка домино"></div>
+        <div class="actions"><button type="button" class="button outline" id="domino-reveal">Показать свою руку</button>
+          <button type="button" class="button outline" id="domino-draw" hidden>Взять из базара</button>
+          <button type="button" class="button outline" id="domino-pass" hidden>Пропустить ход</button></div>
+        <div id="domino-hand" class="domino-strip" aria-label="Ваша рука" hidden></div>
+        <div id="domino-placement" class="actions" hidden><button type="button" class="button outline" id="domino-left">На левый край</button>
+          <button type="button" class="button outline" id="domino-right">На правый край</button></div>
+      </div>
+    </section>
+    <section id="billiards" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Бильярд</h1>
+      <div class="panel">
+        <div class="game-toolbar"><p id="billiards-status" role="status"></p>
+          <div class="actions"><label>Режим <select id="billiards-mode"><option value="solo">Тренировка</option><option value="local">Вдвоём на одном экране</option></select></label>
+          <button type="button" class="button primary" id="new-billiards">Новая игра</button></div>
+        </div>
+        <canvas id="billiards-field" width="720" height="390" aria-label="Бильярдный стол"></canvas>
+        <div class="actions billiards-controls">
+          <label>Угол <input id="billiards-angle" type="range" min="0" max="359" value="0"></label>
+          <label>Сила <input id="billiards-power" type="range" min="10" max="100" value="80"></label>
+          <button type="button" class="button primary" id="billiards-hit">Ударить</button>
+        </div>
+        <p class="hint">Прицеливайтесь указателем или меняйте угол. Вдвоём забитый шар приносит очко и оставляет ход игроку. Побеждает набравший больше очков.</p>
       </div>
     </section>
     <section id="profile" class="game-page" data-page hidden>
@@ -231,17 +294,22 @@
         <summary>Настройки</summary>
         <div id="test-settings" hidden>
           <p>Песочница использует отдельный баланс и отдельную историю.</p>
+          <div id="test-profile-controls"></div>
           <form id="test-add-coins" class="test-form">
             <label>Тестовые монеты<input id="test-coins" type="number" min="1" max="1000000" step="1" value="1000" required></label>
             <button type="submit" class="button primary">Начислить</button>
+            <button type="submit" class="button outline" value="debit">Списать</button>
           </form>
           <form id="test-odds" class="test-form">
-            <label>Рулетка, 0–36<input name="roulette" type="number" min="0" max="36" step="1" placeholder="Случайно"></label>
-            <label>Кубик, 1–6<input name="dice" type="number" min="1" max="6" step="1" placeholder="Случайно"></label>
-            <label>Монетка<select name="coin"><option value="">Случайно</option><option value="0">Орёл</option><option value="1">Решка</option></select></label>
-            <label>Слоты<select name="slots"><option value="">Случайно</option><option value="0">Проигрыш</option><option value="1">Пара</option><option value="2">Три семёрки</option></select></label>
-            <label>Падение «Ракетки»<input name="rocket" type="number" min="1.02" max="100" step="0.01" placeholder="Случайно"></label>
-            <label>«Дурак»<select name="durak"><option value="">Случайно</option><option value="1">Козыри на старте</option></select></label>
+            <label data-test-game="roulette">Рулетка, 0–36<input name="roulette" type="number" min="0" max="36" step="1" placeholder="Случайно"></label>
+            <label data-test-game="dice">Кубик, 1–6<input name="dice" type="number" min="1" max="6" step="1" placeholder="Случайно"></label>
+            <label data-test-game="coin">Монетка<select name="coin"><option value="">Случайно</option><option value="0">Орёл</option><option value="1">Решка</option></select></label>
+            <label data-test-game="slots">Слоты<select name="slots"><option value="">Случайно</option><option value="0">Проигрыш</option><option value="1">Пара</option><option value="2">Три семёрки</option></select></label>
+            <label data-test-game="rocket">Падение «Ракетки»<input name="rocket" type="number" min="1.02" max="100" step="0.01" placeholder="Случайно"></label>
+            <label data-test-game="durak">«Дурак»<select name="durak"><option value="">Случайно</option><option value="1">Козыри на старте</option></select></label>
+            <label data-test-game="slots">Барабан 1<select name="slot1"></select></label>
+            <label data-test-game="slots">Барабан 2<select name="slot2"></select></label>
+            <label data-test-game="slots">Барабан 3<select name="slot3"></select></label>
             <button type="submit" class="button primary">Применить</button>
             <button id="test-reset-odds" type="button" class="button outline">Случайные результаты</button>
           </form>
@@ -251,7 +319,7 @@
           <div id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" tabindex="0">Версия игры 0.4</span>
+        <span id="game-version" tabindex="0">Версия игры 0.5</span>
       </details>
       <dialog id="test-dialog" class="panel">
         <h2>Тестовый режим</h2>
@@ -273,6 +341,11 @@
       </section>
     </template>
   </main>
+  <details id="game-tools" class="panel test-game-tools" hidden>
+    <summary>Инструменты</summary>
+    <p id="game-diagnostic" role="status"></p>
+    <div id="test-game-controls"></div>
+  </details>
   <footer><span>Парта</span><span>Мини-игры в браузере</span></footer>
   <script type="module" src="./app.js"></script>
 </body>

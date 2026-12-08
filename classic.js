@@ -1,3 +1,6 @@
+import { setupBoardLink } from './board-link.js';
+import { testMode } from './test-state.js';
+import { setDiagnostic } from './diagnostics.js';
 import { recordGame } from './profile.js';
 import { read, save } from './storage.js';
 
@@ -16,12 +19,17 @@ function buttons(id, count, activate) {
   });
 }
 
-function setupTicTacToe() {
+function setupTicTacToe(room) {
   const cells = buttons('ttt-field', 9, play);
   const mode = byId('ttt-mode');
   const status = byId('ttt-status');
   const win = (board, mark) => lines.find((line) => line.every((index) => board[index] === mark));
-  let board, mark;
+  let board = Array(9).fill('');
+  let mark = '×';
+  let ended = false;
+  let link;
+  const again = byId('new-ttt');
+  const network = () => mode.value === 'lan';
 
   function score(turn, depth) {
     if (win(board, '○')) return 10 - depth;
@@ -55,44 +63,88 @@ function setupTicTacToe() {
 
   function play(index) {
     if (board[index] || win(board, '×') || win(board, '○')) return;
+    if (network()) {
+      link.turn(String(index));
+      return;
+    }
     board[index] = mark;
     if (mode.value === 'bot') {
       if (!win(board, '×')) robot();
     } else mark = mark === '×' ? '○' : '×';
-    const result = win(board, '×') ? 'win' : win(board, '○') ? (mode.value === 'bot' ? 'loss' : 'win')
-      : board.every(Boolean) ? 'draw' : null;
-    if (result) void recordGame({ game: 'ttt', result });
+    finish();
     render();
   }
 
+  function finish() {
+    if (ended) return;
+    const winner = win(board, '×') ? '×' : win(board, '○') ? '○' : '';
+    const result = winner ? (network() ? (winner === '×') === link.isHost() : mode.value !== 'bot' || winner === '×') ? 'win' : 'loss'
+      : board.every(Boolean) ? 'draw' : null;
+    if (!result) return;
+    ended = true;
+    void recordGame({ game: 'ttt', result, id: network() ? link.roundId() : undefined });
+  }
+
+  function replay(moves, validateOnly) {
+    const next = Array(9).fill('');
+    for (const [ply, move] of moves.entries()) {
+      const index = Number(move);
+      if (!/^[0-8]$/.test(move) || next[index] || win(next, '×') || win(next, '○')) return false;
+      next[index] = ply % 2 ? '○' : '×';
+    }
+    if (!validateOnly) {
+      board = next;
+      mark = moves.length % 2 ? '○' : '×';
+      if (!moves.length) ended = false;
+      else finish();
+    }
+    return true;
+  }
+
   function render() {
+    if (!link) return;
     const winX = win(board, '×');
     const winO = win(board, '○');
     const complete = board.every(Boolean);
-    status.textContent = winX ? 'Крестики победили.' : winO ? 'Нолики победили.' : complete ? 'Ничья.' : 'Ход: ' + mark;
+    if (testMode && !complete && !winX && !winO) {
+      const winsNext = (symbol) => lines.flatMap((line) => {
+        const spaces = line.filter((index) => !board[index]);
+        return spaces.length === 1 && line.filter((index) => board[index] === symbol).length === 2 ? spaces : [];
+      });
+      const winning = [...new Set(winsNext(mark))].map((index) => index + 1);
+      const blocks = [...new Set(winsNext(mark === '×' ? '○' : '×'))].map((index) => index + 1);
+      setDiagnostic('ttt', 'Нумерация клеток слева направо. Победа за один ход: ' + (winning.join(', ') || '—')
+        + '. Блокировка: ' + (blocks.join(', ') || '—') + '.');
+    } else if (testMode) setDiagnostic('ttt', 'Партия завершена.');
+    status.textContent = winX ? 'Крестики победили.' : winO ? 'Нолики победили.' : complete ? 'Ничья.' :
+      (network() && !link.connected() ? 'Подключите соперника.' : 'Ход: ' + mark);
+    byId('ttt-lan').hidden = !network() || link.connected();
+    again.disabled = network() && (!link.connected() || link.nextRequested());
+    again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
     cells.forEach((cell, index) => {
       cell.textContent = board[index];
       cell.setAttribute('aria-label', 'Клетка ' + (index + 1) + ': ' + (board[index] || 'пусто'));
-      cell.setAttribute('aria-disabled', Boolean(board[index] || winX || winO || complete));
+      cell.setAttribute('aria-disabled', Boolean(board[index] || winX || winO || complete || (network() && !link.myTurn())));
       cell.classList.toggle('win', (winX ?? winO ?? []).includes(index));
     });
   }
 
-  function reset() {
-    board = Array(9).fill('');
-    mark = '×';
-    render();
-  }
-
-  mode.addEventListener('change', reset);
-  byId('new-ttt').addEventListener('click', reset);
-  reset();
+  link = setupBoardLink(room, 'ttt', { replay, update: render });
+  mode.addEventListener('change', () => {
+    if (!network()) replay([]);
+    link.mode(network());
+  });
+  again.addEventListener('click', () => {
+    if (network()) link.newGame();
+    else { replay([]); render(); }
+  });
+  render();
 }
 
 function setupFifteen() {
   const cells = buttons('fifteen-field', 16, move);
   const status = byId('fifteen-status');
-  let tiles, empty, moves;
+  let tiles, empty, moves, reversePath;
   let solved = false;
 
   function adjacent(index) {
@@ -111,6 +163,8 @@ function setupFifteen() {
 
   function move(index) {
     if (solved || !adjacent(empty).includes(index)) return;
+    if (reversePath.at(-1) === index) reversePath.pop();
+    else reversePath.push(empty);
     swap(index);
     moves++;
     solved = goal();
@@ -123,6 +177,11 @@ function setupFifteen() {
   }
 
   function render() {
+    if (testMode) {
+      const next = tiles[reversePath.at(-1)];
+      setDiagnostic('fifteen', next && !solved ? 'Ход по известному пути к решению: передвинь плитку ' + next + '.'
+        : 'Поле собрано.');
+    }
     const best = read('fifteen-best');
     status.textContent = (solved ? 'Собрано! ' : '') + 'Ходы: ' + moves + (best ? ' · Рекорд: ' + best : '');
     cells.forEach((cell, index) => {
@@ -137,9 +196,11 @@ function setupFifteen() {
     tiles = Array.from({ length: 16 }, (_, index) => (index + 1) % 16);
     empty = 15;
     let previous = -1;
+    reversePath = [];
     for (let turn = 0; turn < 93; turn++) {
       const options = adjacent(empty).filter((index) => index !== previous);
       previous = empty;
+      reversePath.push(empty);
       swap(options[Math.floor(Math.random() * options.length)]);
     }
     solved = false;
@@ -151,7 +212,7 @@ function setupFifteen() {
   reset();
 }
 
-export function setupClassic() {
-  setupTicTacToe();
+export function setupClassic(room) {
+  setupTicTacToe(room);
   setupFifteen();
 }

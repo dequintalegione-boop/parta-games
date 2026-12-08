@@ -9,14 +9,20 @@ export function decodeSignal(code, type) {
     const validId = (id) => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id);
     if (signal.type !== type || !validId(signal.room) || !validId(signal.exchange) ||
         typeof signal.sdp !== 'string' || !signal.sdp.startsWith('v=0')) throw new Error();
+    if (signal.label !== undefined) {
+      signal.label = decodeURIComponent(signal.label);
+      if (signal.label.length > 40) throw new Error();
+    }
     return signal;
   } catch {
     throw new Error(type === 'offer' ? 'Проверьте код приглашения.' : 'Проверьте код ответа.');
   }
 }
 
-export function encodeSignal(description, room, exchange) {
-  return PREFIX + btoa(JSON.stringify({ type: description.type, sdp: description.sdp, room, exchange }));
+export function encodeSignal(description, room, exchange, metadata) {
+  const { type, sdp } = description;
+  const details = metadata ? { label: encodeURIComponent(metadata.label), locked: metadata.locked } : {};
+  return PREFIX + btoa(JSON.stringify({ type, sdp, room, exchange, ...details }));
 }
 
 export async function collectCandidates(peer, description) {

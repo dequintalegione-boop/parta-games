@@ -1,3 +1,6 @@
+import { setupBoardLink } from './board-link.js';
+import { testMode } from './test-state.js';
+import { setDiagnostic } from './diagnostics.js';
 import { recordGame } from './profile.js';
 const DIAGONALS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 const SIZE = 8;
@@ -5,7 +8,10 @@ const indexOf = (row, column) => row >= 0 && row < SIZE && column >= 0 && column
   ? row * SIZE + column : -1;
 const dark = (index) => (Math.floor(index / SIZE) + index % SIZE) % 2 === 1;
 
-export function setupCheckers() {
+export function setupCheckers(room) {
+  const mode = document.getElementById('checkers-mode');
+  const again = document.getElementById('new-checkers');
+  const network = () => mode.value === 'lan';
   const field = document.getElementById('checkers-field');
   const status = document.getElementById('checkers-status');
   const cells = Array.from({ length: 64 }, (_, index) => {
@@ -17,7 +23,9 @@ export function setupCheckers() {
     field.append(cell);
     return cell;
   });
+  const SQUARES = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
   let board, player, chosen, chain, captured, moves, positions, over;
+  let quietKings, path, result, ended, link;
 
   function options(index, captures) {
     const piece = board[index];
@@ -52,53 +60,108 @@ export function setupCheckers() {
     if (!moves.length) moves = allMoves(false);
     if (!moves.length) {
       over = player === 'white' ? 'Победили чёрные.' : 'Победили белые.';
-      void recordGame({ game: 'checkers', result: 'win' });
+      result = network() && (player === 'white') === link.isHost() ? 'loss' : 'win';
       return;
     }
     const position = player + board.map((piece) => !piece ? '-' : piece.color === 'white'
       ? (piece.king ? 'W' : 'w') : (piece.king ? 'B' : 'b')).join('');
     const count = (positions.get(position) ?? 0) + 1;
     positions.set(position, count);
-    if (count === 3) {
-      over = 'Ничья: позиция повторилась трижды.';
-      void recordGame({ game: 'checkers', result: 'draw' });
+    if (count === 3 || quietKings >= 30) {
+      over = count === 3 ? 'Ничья: позиция повторилась трижды.' : 'Ничья: по 15 ходов дамками без взятия.';
+      result = 'draw';
+    }
+  }
+
+  function apply(move) {
+    const { from, to, jumped } = move;
+    const piece = board[from];
+    const wasKing = piece.king;
+    board[from] = null;
+    board[to] = piece;
+    if (piece.color === 'white' ? to < 8 : to >= 56) piece.king = true;
+    if (jumped >= 0) {
+      captured.add(jumped);
+      const more = options(to, true);
+      if (more.length) {
+        chain = true;
+        chosen = to;
+        moves = more;
+        return;
+      }
+    }
+    quietKings = wasKing && !captured.size ? quietKings + 1 : 0;
+    for (const taken of captured) board[taken] = null;
+    captured.clear();
+    chain = false;
+    chosen = -1;
+    player = player === 'white' ? 'black' : 'white';
+    refreshMoves();
+  }
+
+  function finish() {
+    if (result && !ended) {
+      ended = true;
+      void recordGame({ game: 'checkers', result, id: network() ? link.roundId() : undefined });
     }
   }
 
   function select(index) {
-    if (over) return;
+    if (over || (network() && !link.myTurn())) return;
     const move = moves.find(({ from, to }) => from === chosen && to === index);
     if (move) {
-      const piece = board[chosen];
-      board[chosen] = null;
-      board[index] = piece;
-      if (piece.color === 'white' ? index < 8 : index >= 56) piece.king = true;
-      if (move.jumped >= 0) {
-        captured.add(move.jumped);
-        const more = options(index, true);
-        if (more.length) {
-          chain = true;
-          chosen = index;
-          moves = more;
-          render();
-          return;
-        }
+      if (!path) path = SQUARES[chosen];
+      path += SQUARES[index];
+      apply(move);
+      if (!chain) {
+        const completed = path;
+        path = '';
+        if (network()) link.turn(completed);
+        else finish();
       }
-      for (const taken of captured) board[taken] = null;
-      captured.clear();
-      chain = false;
-      chosen = -1;
-      player = player === 'white' ? 'black' : 'white';
-      refreshMoves();
     } else if (!chain && moves.some(({ from }) => from === index)) {
       chosen = index;
     }
     render();
   }
 
+  function replay(history, validateOnly) {
+    const original = [board, player, chosen, chain, captured, moves, positions, over, quietKings, path, result, ended];
+    reset();
+    let valid = true;
+    for (const turn of history) {
+      if (over || turn.length < 2) { valid = false; break; }
+      for (let step = 1; step < turn.length; step++) {
+        const from = SQUARES.indexOf(turn[step - 1]);
+        const to = SQUARES.indexOf(turn[step]);
+        const move = moves.find((move) => move.from === from && move.to === to);
+        if (!move) { valid = false; break; }
+        apply(move);
+        if (chain !== (step < turn.length - 1)) { valid = false; break; }
+      }
+      if (!valid) break;
+    }
+    if (validateOnly || !valid) {
+      [board, player, chosen, chain, captured, moves, positions, over, quietKings, path, result, ended] = original;
+    } else {
+      ended = Boolean(history.length && original.at(-1));
+      finish();
+    }
+    return valid;
+  }
+
   function render() {
-    status.textContent = over || (chain ? 'Продолжите взятие.' : (player === 'white' ? 'Ход белых.' : 'Ход чёрных.') +
+    if (!link) return;
+    if (testMode) {
+      const coordinate = (index) => 'abcdefgh'[index % SIZE] + (SIZE - Math.floor(index / SIZE));
+      setDiagnostic('checkers', over || 'Доступные ходы: ' +
+        moves.map(({ from, to, jumped }) => coordinate(from) + (jumped === -1 ? '–' : '×') + coordinate(to)).join(', '));
+    }
+    status.textContent = over || (network() && !link.connected() ? 'Подключите соперника.' : chain ? 'Продолжите взятие.' : (player === 'white' ? 'Ход белых.' : 'Ход чёрных.') +
       (moves.some(({ jumped }) => jumped >= 0) ? ' Взятие обязательно.' : ''));
+    document.getElementById('checkers-lan').hidden = !network() || link.connected();
+    again.disabled = network() && (!link.connected() || link.nextRequested());
+    again.textContent = network() && link.nextRequested() ? 'Ждём соперника' : 'Новая игра';
     cells.forEach((cell, index) => {
       const piece = board[index];
       const target = !over && moves.some(({ from, to }) => from === chosen && to === index);
@@ -127,10 +190,22 @@ export function setupCheckers() {
     captured = new Set();
     positions = new Map();
     over = '';
+    result = '';
+    ended = false;
+    quietKings = 0;
+    path = '';
     refreshMoves();
-    render();
   }
 
-  document.getElementById('new-checkers').addEventListener('click', reset);
   reset();
+  link = setupBoardLink(room, 'checkers', { replay, update: render });
+  mode.addEventListener('change', () => {
+    if (!network()) reset();
+    link.mode(network());
+  });
+  again.addEventListener('click', () => {
+    if (network()) link.newGame();
+    else { reset(); render(); }
+  });
+  render();
 }

@@ -74,7 +74,12 @@ export function discardRound(id) {
   });
 }
 
-export function creditTestCoins(amount) {
-  if (!testMode || !validStake(amount)) return Promise.reject(new Error('Укажите сумму от 1 до 1 000 000.'));
-  return update((wallet) => { wallet.balance += amount; });
+export function adjustTestCoins(delta) {
+  if (!testMode || !validStake(Math.abs(delta))) {
+    return Promise.reject(new Error('Укажите сумму от 1 до 1 000 000.'));
+  }
+  return update((wallet) => {
+    if (wallet.balance + delta < 0) throw new Error('В песочнице недостаточно монет.');
+    wallet.balance += delta;
+  });
 }

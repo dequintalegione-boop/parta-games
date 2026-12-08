@@ -1,3 +1,5 @@
+import { testMode } from './test-state.js';
+import { setDiagnostic } from './diagnostics.js';
 import { recordGame } from './profile.js';
 import { read, save } from './storage.js';
 
@@ -125,6 +127,10 @@ export function setupTetris() {
         drawCell(cell, piece.x + dx, landing + dy, true);
         drawCell(cell, piece.x + dx, piece.y + dy);
       }));
+    }
+    if (testMode) {
+      const queued = bag.slice(-3).reverse().map((index) => 'IJLOSTZ'[index]).join(' · ');
+      setDiagnostic('tetris', queued ? 'Очередь фигур: ' + queued : 'Новый набор фигур появится при следующем ходе.');
     }
     const label = { idle: 'Начните игру. ', paused: 'Пауза. ', over: 'Игра окончена. ' }[state] ?? '';
     const description = label + 'Очки: ' + points + ' · Линии: ' + lines + ' · Рекорд: ' + best;

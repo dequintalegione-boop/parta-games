@@ -2,8 +2,10 @@ import { testMode } from './test-state.js';
 
 const GAMES = {
   slots: 'Слоты', roulette: 'Рулетка', duel: 'Рулетка · вдвоём',
+  'dice-duel': 'Кубик · вдвоём', 'coin-duel': 'Монетка · вдвоём', 'slots-duel': 'Слоты · вдвоём',
   dice: 'Кубик', coin: 'Монетка', rocket: 'Ракетка', durak: 'Дурак',
   mines: 'Сапёр', battle: 'Морской бой', tetris: 'Тетрис',
+  chess: 'Шахматы', domino: 'Домино', billiards: 'Бильярд',
   checkers: 'Шашки', ttt: 'Крестики-нолики', fifteen: 'Пятнашки',
 };
 const RESULTS = { win: 'Победа', loss: 'Поражение', draw: 'Ничья', end: 'Завершено' };
