@@ -1,3 +1,4 @@
+import { setupRoomDirectory } from './room-directory.js';
 import { setupNetworkWager } from './net-wager.js';
 import { derivePassword, makePassword } from './credentials.js';
 import { testMode } from './test-state.js';
@@ -19,6 +20,7 @@ export function setupRoom() {
   save('player', identity);
   let room = testMode ? null : read('room');
   let peer, channel, exchange, timeout;
+  let directory, listedJoin;
   let mode = '';
   let auth = null;
   let online = false;
@@ -56,7 +58,8 @@ export function setupRoom() {
     status.textContent = message;
   }
 
-  function closePeer() {
+  function closePeer(keepListed = false) {
+    if (!keepListed) directory?.release();
     clearTimeout(timeout);
     clearTimeout(removalTimer);
     removal = null;
@@ -80,15 +83,18 @@ export function setupRoom() {
       finishRemoval(true);
       return;
     }
-    closePeer();
+    const reopen = directory?.active() && !online && room?.starter === identity && !room.opponent;
+    if (reopen) directory.pause();
+    closePeer(reopen);
     mode = '';
     busy = false;
     say(message);
     render();
+    if (reopen) void invite(true, true);
   }
 
-  function createPeer() {
-    closePeer();
+  function createPeer(keepListed = false) {
+    closePeer(keepListed);
     const current = new RTCPeerConnection({ iceServers: [] });
     peer = current;
     current.addEventListener('connectionstatechange', () => {
@@ -176,7 +182,7 @@ export function setupRoom() {
     return { id, starter, label, password, managed, locked: Boolean(password), opponent: '', game: newRound() };
   }
 
-  async function invite(resume) {
+  async function invite(resume, advertise = false) {
     if (testMode || busy || online || (resume && (!room || (room.locked && !room.password) || (room.managed && room.starter !== identity)))) return;
     try {
       busy = true;
@@ -190,7 +196,7 @@ export function setupRoom() {
       passwordInput.value = '';
       const selectedRoom = resume ? room : makeRoom(crypto.randomUUID(), identity, byId('room-name').value.trim(),
         phrase ? await makePassword(phrase) : null, byId('room-managed').checked);
-      const current = createPeer();
+      const current = createPeer(advertise);
       if (selectedRoom.password) auth = { role: 'owner', verified: false, checking: false };
       exchange = crypto.randomUUID();
       useChannel(current, current.createDataChannel('parta'));
@@ -202,6 +208,7 @@ export function setupRoom() {
         managed: room.managed, manager: room.managed ? identity : undefined,
       });
       say('Передайте приглашение сопернику. Затем вставьте его ответ.');
+      void directory?.host(output.value, advertise);
     } catch (error) {
       closePeer();
       mode = '';
@@ -212,18 +219,48 @@ export function setupRoom() {
     }
   }
 
-  function showJoin() {
-    if (testMode) return;
+  function showJoin(offer = '', shortCode) {
+    if (testMode || busy || online) return;
     closePeer();
     mode = 'join';
+    listedJoin = shortCode;
     output.value = '';
-    input.value = '';
+    input.value = offer;
     byId('join-password').value = '';
     byId('join-managed').checked = false;
     inspectInvitation();
     say('Вставьте приглашение, полученное от соперника.');
     render();
-    input.focus();
+    if (!shortCode) { input.focus(); return; }
+    const invitation = decodeSignal(offer, 'offer');
+    if (invitation.locked) {
+      say('Введите пароль выбранной комнаты.');
+      byId('join-password').focus();
+    } else if (invitation.managed) {
+      say('Подтвердите правила выбранной комнаты.');
+      byId('join-managed').focus();
+    } else receive.requestSubmit();
+  }
+
+  async function acceptAnswer(code) {
+    const answer = decodeSignal(code, 'answer');
+    if (answer.room !== room.id || answer.exchange !== exchange || answer.managed !== Boolean(room.managed)) {
+      throw new Error('Ответ относится к другому приглашению.');
+    }
+    await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+    if (channel?.readyState !== 'open') waitForConnection(peer);
+    mode = '';
+    if (!online) say('Соединяем устройства…');
+  }
+
+  async function receiveListedAnswer(code) {
+    if (mode !== 'offer' || !peer || busy) return false;
+    busy = true;
+    render();
+    try { await acceptAnswer(code); }
+    catch (error) { say(error.message || 'Не удалось принять ответ из списка.'); }
+    finally { busy = false; render(); }
+    return true;
   }
 
   async function submit(event) {
@@ -259,24 +296,23 @@ export function setupRoom() {
         if (room?.id !== invitation.room) room = makeRoom(invitation.room, invitation.manager, '', null, invitation.managed);
         room.label = invitation.label || room.label;
         room.locked = invitation.locked === true || Boolean(room.locked);
-        persist();
         output.value = encodeSignal(description, room.id, invitation.exchange, { managed: room.managed });
         mode = 'answer';
-        say('Передайте ответ сопернику. Комната откроется после подключения.');
-      } else if (mode === 'offer' && peer) {
-        const answer = decodeSignal(input.value, 'answer');
-        if (answer.room !== room.id || answer.exchange !== exchange || answer.managed !== Boolean(room.managed)) {
-          throw new Error('Ответ относится к другому приглашению.');
-        }
-        await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
-        if (channel?.readyState !== 'open') waitForConnection(peer);
-        mode = '';
-        if (!online) say('Соединяем устройства…');
-      }
+        if (listedJoin) {
+          await directory.submit(listedJoin, output.value);
+          if (peer === current && !online) {
+            waitForConnection(current);
+            say('Ответ передан. Соединяем устройства…');
+          }
+        } else say('Передайте ответ сопернику. Комната откроется после подключения.');
+        persist();
+      } else if (mode === 'offer' && peer) await acceptAnswer(input.value);
     } catch (error) {
       if (previousMode === 'join') {
         closePeer();
         room = previousRoom;
+        mode = 'join';
+        output.value = '';
       }
       say(error.message || 'Не удалось подключиться.');
     } finally {
@@ -612,10 +648,14 @@ export function setupRoom() {
     byId('signal-send').hidden = !output.value || !['offer', 'answer'].includes(mode);
     byId('signal-output-label').textContent = mode === 'answer' ? 'Ответ для соперника' : 'Приглашение для соперника';
     byId('signal-input-label').textContent = mode === 'offer' ? 'Ответ соперника' : 'Приглашение от соперника';
-    byId('submit-code').textContent = mode === 'offer' ? 'Принять ответ' : 'Создать ответ';
+    byId('submit-code').textContent = mode === 'offer' ? 'Принять ответ' : listedJoin ? 'Войти в комнату' : 'Создать ответ';
     byId('submit-code').disabled = busy;
     renderBattle();
+    directory?.draw();
   }
+
+  directory = setupRoomDirectory({ enabled: () => !testMode, mayJoin: () => !testMode && !busy && !online && Boolean(window.RTCPeerConnection),
+    fill: showJoin, answer: receiveListedAnswer, occupied: () => online });
 
   byId('create-room').addEventListener('click', () => {
     closePeer();
@@ -629,11 +669,12 @@ export function setupRoom() {
     void invite(false);
   });
   input.addEventListener('input', () => {
+    listedJoin = undefined;
     byId('join-managed').checked = false;
     inspectInvitation();
   });
   byId('resume-room').addEventListener('click', () => invite(true));
-  byId('join-room').addEventListener('click', showJoin);
+  byId('join-room').addEventListener('click', () => showJoin());
   byId('leave-room').addEventListener('click', () =>
     disconnected(peer, 'Вы отключились. Комната сохранена на этом устройстве.'));
   byId('remove-guest').addEventListener('click', () => void requestRemoval());
@@ -661,7 +702,7 @@ export function setupRoom() {
     target.value = '';
     if (!file) return;
     if (file.size > 64000) { say('Файл подключения слишком большой.'); return; }
-    try { input.value = await file.text(); byId('join-managed').checked = false; inspectInvitation(); }
+    try { input.value = await file.text(); listedJoin = undefined; byId('join-managed').checked = false; inspectInvitation(); }
     catch { say('Файл подключения не удалось прочитать.'); }
   });
   byId('shuffle').addEventListener('click', () => {

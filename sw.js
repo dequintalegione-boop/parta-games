@@ -1,4 +1,4 @@
-const CACHE = 'parta-static-v16';
+const CACHE = 'parta-static-v19';
 const HOME = new URL('./index.html', self.location).href;
 const FILES = [
   './index.html', './style.css', './app.js', './difficulty.js', './sea-bot.js', './arcade.js', './moon-flight.js', './cloud-tower.js', './tank-arena.js', './storage.js', './mines.js', './lan.js',
@@ -7,7 +7,7 @@ const FILES = [
   './profile.js', './rocket.js', './settings.js', './test-state.js',
   './kazik.js', './durak.js', './wallet.js', './chance.js', './duel.js', './room-chat.js',
   './classic.js', './checkers.js', './tetris.js',
-  './fleet.js', './room.js', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png',
+  './fleet.js', './room.js', './room-directory.js', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png',
   ...['snake.webp', 'moon-flight.webp', 'cloud-tower.webp', 'tetris.webp', 'ttt.webp', 'fifteen.webp', 'checkers.webp', 'chess.webp', 'domino.webp', 'billiards.webp', 'tank-arena.webp'].map((name) => './assets/covers/' + name),
 ].map((path) => new URL(path, self.location).href);
 

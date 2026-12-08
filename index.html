@@ -85,12 +85,24 @@
       <a class="back" href="#home">← К играм</a>
       <h1>Морской бой</h1>
       <p class="room-bot-entry"><a class="button primary" href="#sea-bot">Против компьютера</a></p>
+      <details class="panel nearby-panel" id="room-directory">
+        <summary>Комнаты рядом</summary>
+        <div class="actions nearby-actions">
+          <button type="button" class="button outline" id="nearby-refresh">Обновить список</button>
+          <form id="nearby-code-form" class="actions" hidden>
+            <label>Короткий код <input id="nearby-code" required minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off"></label>
+            <button type="submit" class="button outline">Войти по коду</button>
+          </form>
+        </div>
+        <p id="nearby-status" class="hint" role="status"></p>
+        <ul id="nearby-rooms" class="nearby-rooms" aria-label="Комнаты в локальной сети"></ul>
+      </details>
       <div class="panel" id="connection">
         <h2 id="room-title">Комната</h2>
         <p class="hint">Подключите два устройства к одной локальной сети. Обменяйтесь приглашением и ответом, чтобы начать игру.</p>
         <div class="actions connection-actions">
           <button type="button" class="button primary" id="create-room">Создать комнату</button>
-          <button type="button" class="button outline" id="join-room">Подключиться</button>
+          <button type="button" class="button outline" id="join-room">По приглашению</button>
           <button type="button" class="button outline" id="resume-room" hidden>Продолжить комнату</button>
           <button type="button" class="button outline" id="leave-room" hidden>Отключиться</button>
           <button type="button" class="button outline" id="remove-guest" hidden>Исключить участника</button>
@@ -99,6 +111,7 @@
           <label>Название комнаты<input id="room-name" maxlength="40" placeholder="Морской бой"></label>
           <label>Пароль для входа<input id="room-password" type="password" maxlength="128" autocomplete="new-password" placeholder="Пусто для открытой комнаты"></label>
           <label class="inline-choice"><input id="room-managed" type="checkbox"> Разрешить управление монетами, исходами и показом флота</label>
+          <label class="inline-choice" hidden><input id="list-room" type="checkbox" checked> Показать в списке локальной сети</label>
           <button type="submit" class="button primary">Создать приглашение</button>
         </form>
         <div class="signal" id="signal-send" hidden>
@@ -114,6 +127,7 @@
           <label class="file-label">Или выберите файл <input type="file" id="load-code" accept=".txt,text/plain"></label>
           <button type="submit" class="button primary" id="submit-code"></button>
         </form>
+        <p id="published-room-code" class="hint published-code" hidden></p>
         <p class="room-status" id="room-status" role="status">Комната пока не подключена.</p>
         <a id="room-training-link" href="#profile" class="button outline" hidden>Тренировочное поле в профиле</a>
         <a id="room-kazik" href="#kazik" class="button outline" hidden>Перейти в Казик</a>
@@ -468,7 +482,7 @@
           <div role="group" id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" role="button" tabindex="0">Версия игры 0.9</span>
+        <span id="game-version" role="button" tabindex="0">Версия игры 0.9.1</span>
       </details>
       <dialog id="test-dialog" class="panel" aria-labelledby="test-dialog-title">
         <h2 id="test-dialog-title">Тестовый режим</h2>
@@ -569,7 +583,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Версия 0.9</span></footer>
+  <footer><span>Парта</span><span>Версия 0.9.1</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

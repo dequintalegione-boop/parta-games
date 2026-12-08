@@ -413,3 +413,12 @@ button.domino-piece { touch-action: none; cursor: grab; }
 .difficulty-control select { min-height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--field-bg); font: inherit; }
 .kazik-controls .difficulty-control { margin: 10px 0 0; }
 #kazik-computer-status { font-variant-numeric: tabular-nums; }
+
+.nearby-panel > summary { cursor: pointer; color: var(--green); font-weight: 750; }
+.nearby-actions { margin-block: 12px; }
+#nearby-code { width: 7ch; padding: 6px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--field-bg); text-transform: uppercase; }
+.nearby-rooms { display: grid; gap: 7px; list-style: none; padding: 0; margin: 10px 0 0; }
+.nearby-rooms:empty { margin: 0; }
+.nearby-rooms li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; }
+.nearby-rooms strong { overflow-wrap: anywhere; }
+.published-code { margin-top: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
