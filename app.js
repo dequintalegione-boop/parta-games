@@ -92,7 +92,28 @@ byId('install').addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => { byId('install').hidden = true; });
 
 if ('serviceWorker' in navigator) {
-  const showOffline = () => { byId('offline').hidden = false; };
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready)
-    .then(showOffline).catch(() => {});
+  const worker = navigator.serviceWorker;
+  const refresh = byId('refresh-build');
+  let previousController = worker.controller;
+  worker.addEventListener('controllerchange', () => {
+    if (previousController && worker.controller !== previousController) refresh.hidden = false;
+    previousController = worker.controller;
+  });
+  refresh.addEventListener('click', () => location.reload());
+
+  worker.register('./sw.js', { updateViaCache: 'none' }).then(async (registration) => {
+    await worker.ready;
+    byId('offline').hidden = false;
+
+    let checkedAt = 0;
+    async function checkForUpdate() {
+      if (document.hidden || !navigator.onLine || Date.now() - checkedAt < 30_000) return;
+      checkedAt = Date.now();
+      await registration.update().catch(() => {});
+    }
+
+    document.addEventListener('visibilitychange', checkForUpdate);
+    window.addEventListener('online', checkForUpdate);
+    void checkForUpdate();
+  }).catch(() => {});
 }

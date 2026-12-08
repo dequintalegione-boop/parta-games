@@ -21,7 +21,10 @@
         <a href="#kazik" data-nav="kazik">Казик</a>
         <a href="#profile" data-nav="profile">Профиль</a>
       </nav>
-      <button id="install" class="button subtle" hidden>Установить</button>
+      <div class="topbar-actions">
+        <button id="refresh-build" type="button" class="button outline" hidden>Обновить «Парту»</button>
+        <button id="install" class="button subtle" hidden>Установить</button>
+      </div>
     </div>
   </header>
   <main>
@@ -33,6 +36,7 @@
           <div class="actions">
             <a class="button primary" href="#mines">Играть одному <span class="diagonal" aria-hidden="true"></span></a>
             <a class="button outline" href="#room">Играть вдвоём <span class="diagonal" aria-hidden="true"></span></a>
+            <a class="button outline" href="#kazik">В Казик <span class="diagonal" aria-hidden="true"></span></a>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -49,6 +53,8 @@
           <div class="card-art sea-art" aria-hidden="true"><div class="mini-sea"></div></div>
           <div class="card-info"><div><p class="mode">2 игрока</p><h3>Морской бой</h3><p>Найди и потопи корабли соперника.</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
         </a>
+        <a class="game-card compact-card" href="#snake"><span class="game-glyph blocks-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">Соло</p><h3>Змейка</h3></div></div></a>
+        <a class="game-card compact-card" href="#color-match"><span class="game-glyph cross-glyph" aria-hidden="true">◆</span><div class="card-info"><div><p class="mode">Соло</p><h3>Цветной ход</h3></div></div></a>
         <a class="game-card compact-card" href="#tetris"><span class="game-glyph blocks-glyph" aria-hidden="true">▦</span><div class="card-info"><div><p class="mode">Соло</p><h3>Тетрис</h3></div></div></a>
         <a class="game-card compact-card" href="#ttt"><span class="game-glyph cross-glyph" aria-hidden="true">×○</span><div class="card-info"><div><p class="mode">Соло · 2 игрока</p><h3>Крестики-нолики</h3></div></div></a>
         <a class="game-card compact-card" href="#fifteen"><span class="game-glyph fifteen-glyph" aria-hidden="true">15</span><div class="card-info"><div><p class="mode">Соло</p><h3>Пятнашки</h3></div></div></a>
@@ -56,8 +62,6 @@
         <a class="game-card compact-card" href="#chess"><span class="game-glyph checkers-glyph" aria-hidden="true">♞</span><div class="card-info"><div><p class="mode">2 игрока</p><h3>Шахматы</h3></div></div></a>
         <a class="game-card compact-card" href="#domino"><span class="game-glyph fifteen-glyph" aria-hidden="true">⁝</span><div class="card-info"><div><p class="mode">2–4 игрока</p><h3>Домино</h3></div></div></a>
         <a class="game-card compact-card" href="#billiards"><span class="game-glyph blocks-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">Тренировка · 2 игрока</p><h3>Бильярд</h3></div></div></a>
-        <a class="game-card compact-card" href="#snake"><span class="game-glyph blocks-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">Соло</p><h3>Змейка</h3></div></div></a>
-        <a class="game-card compact-card" href="#color-match"><span class="game-glyph cross-glyph" aria-hidden="true">◆</span><div class="card-info"><div><p class="mode">Соло</p><h3>Цветной ход</h3></div></div></a>
       </div>
     </section>
     <section id="mines" class="game-page" data-page hidden>
@@ -386,7 +390,7 @@
           <div id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" tabindex="0">Версия игры 0.5</span>
+        <span id="game-version" tabindex="0">Версия игры 0.6</span>
       </details>
       <dialog id="test-dialog" class="panel">
         <h2>Тестовый режим</h2>
@@ -487,7 +491,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Мини-игры в браузере</span></footer>
+  <footer><span>Парта</span><span>Версия 0.6</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

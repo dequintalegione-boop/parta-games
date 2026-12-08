@@ -20,6 +20,9 @@ button:disabled { cursor: default; }
 .topbar { background: #fbfcf8; border-bottom: 1px solid var(--line); }
 .topbar-inner, main, footer { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
 .topbar-inner { height: 72px; display: flex; align-items: center; gap: 30px; }
+.topbar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.topbar-actions:has(> :not([hidden])) { align-items: center; }
+.topbar-actions:not(:has(> :not([hidden]))) { display: none; }
 .brand { display: inline-flex; align-items: center; font-size: 30px; font-weight: 850; letter-spacing: -.075em; }
 .brand-icon { display: grid; place-items: center; margin-right: 10px; height: 35px; width: 35px; border-radius: 11px; color: white; background: var(--green); font-size: 23px; line-height: 1; letter-spacing: 0; }
 .brand-dot { color: #628a6d; }

@@ -1,4 +1,4 @@
-const CACHE = 'parta-static-v8';
+const CACHE = 'parta-static-v9';
 const HOME = new URL('./index.html', self.location).href;
 const FILES = [
   './index.html', './style.css', './app.js', './storage.js', './mines.js', './lan.js',
@@ -11,8 +11,11 @@ const FILES = [
 ].map((path) => new URL(path, self.location).href);
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) =>
-    cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
