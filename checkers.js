@@ -1,3 +1,4 @@
+import { recordGame } from './profile.js';
 const DIAGONALS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 const SIZE = 8;
 const indexOf = (row, column) => row >= 0 && row < SIZE && column >= 0 && column < SIZE
@@ -51,13 +52,17 @@ export function setupCheckers() {
     if (!moves.length) moves = allMoves(false);
     if (!moves.length) {
       over = player === 'white' ? 'Победили чёрные.' : 'Победили белые.';
+      void recordGame({ game: 'checkers', result: 'win' });
       return;
     }
     const position = player + board.map((piece) => !piece ? '-' : piece.color === 'white'
       ? (piece.king ? 'W' : 'w') : (piece.king ? 'B' : 'b')).join('');
     const count = (positions.get(position) ?? 0) + 1;
     positions.set(position, count);
-    if (count === 3) over = 'Ничья: позиция повторилась трижды.';
+    if (count === 3) {
+      over = 'Ничья: позиция повторилась трижды.';
+      void recordGame({ game: 'checkers', result: 'draw' });
+    }
   }
 
   function select(index) {

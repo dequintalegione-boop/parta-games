@@ -1,3 +1,4 @@
+import { recordGame } from './profile.js';
 import { collectCandidates, decodeSignal, encodeSignal } from './lan.js';
 import { CELLS, FLEET_SIZE, SIDE, newRound, randomFleet } from './fleet.js';
 import { read, save } from './storage.js';
@@ -264,7 +265,10 @@ export function setupRoom() {
     const hit = game.fleet.includes(message.cell);
     const shot = { cell: message.cell, hit, end: hit && hits(game.incoming) + 1 === FLEET_SIZE };
     game.incoming.push(shot);
-    if (shot.end) game.winner = room.opponent;
+    if (shot.end) {
+      game.winner = room.opponent;
+      void recordGame({ game: 'battle', result: 'loss', id: room.id + ':battle:' + game.round });
+    }
     persist();
     send({ type: 'result', ...shot, sequence: message.sequence });
   }
@@ -275,7 +279,10 @@ export function setupRoom() {
         typeof message.hit !== 'boolean' || typeof message.end !== 'boolean') return;
     game.outgoing.push({ cell: message.cell, hit: message.hit, end: message.end });
     game.pending = null;
-    if (message.end) game.winner = identity;
+    if (message.end) {
+      game.winner = identity;
+      void recordGame({ game: 'battle', result: 'win', id: room.id + ':battle:' + game.round });
+    }
     persist();
   }
 

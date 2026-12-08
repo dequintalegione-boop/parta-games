@@ -1,3 +1,4 @@
+import { recordGame } from './profile.js';
 import { read, save } from './storage.js';
 
 const SIZE = 9;
@@ -67,6 +68,7 @@ export function setupMines() {
       if (!mines) place(index);
       if (mines.has(index)) {
         result = 'Мина! Попробуйте ещё раз.';
+        void recordGame({ game: 'mines', result: 'loss' });
       } else {
         const queue = [index];
         while (queue.length) {
@@ -78,6 +80,7 @@ export function setupMines() {
         if (opened.size === TOTAL - MINES) {
           const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
           result = 'Поле открыто! Время: ' + seconds + ' с.';
+          void recordGame({ game: 'mines', result: 'win', detail: seconds });
           if (!best || seconds < best) {
             best = seconds;
             save('mines-best', best);

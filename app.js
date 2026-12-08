@@ -5,6 +5,7 @@ import { setupChat } from './room-chat.js';
 import { setupClassic } from './classic.js';
 import { setupCheckers } from './checkers.js';
 import { setupTetris } from './tetris.js';
+import { setupProfile } from './profile.js';
 
 const byId = (id) => document.getElementById(id);
 const pages = [...document.querySelectorAll('[data-page]')];
@@ -55,6 +56,7 @@ setupChat(room);
 setupClassic();
 setupCheckers();
 setupTetris();
+setupProfile();
 window.addEventListener('hashchange', navigate);
 navigate();
 

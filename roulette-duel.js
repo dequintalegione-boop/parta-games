@@ -1,9 +1,9 @@
-import { COLORS, colorOf, hash } from './chance.js';
+import { COLORS, colorOf, hash, rouletteMultiplier, validRoulettePrediction } from './chance.js';
+import { recordBet } from './profile.js';
 import { read, save } from './storage.js';
 import { coins, discardRound, reserve, settle, validStake } from './wallet.js';
 
 const TOPIC = 'roulette';
-const isColor = (color) => Object.hasOwn(COLORS, color);
 const isCommitment = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const isSecret = (value) => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value);
 const newRound = (number) => ({ number, mine: null, theirs: null, outcome: null, next: false, otherNext: false });
@@ -31,7 +31,7 @@ export function setupRouletteDuel(room, render) {
       } else if (mine && theirs) message = 'Ставки приняты. Определяем общий результат.';
       else if (mine) message = 'Ставка принята. Ждём соперника.';
       else if (theirs) message = 'Соперник поставил ' + coins.format(theirs.amount) + ' монет.';
-      else message = 'Выберите цвет и сделайте ставку.';
+      else message = 'Сделайте прогноз и поставьте монеты.';
     } else if (mine && !outcome) message = 'Ставка сохранена. Подключитесь к той же комнате, чтобы завершить раунд.';
     render({ connected, outcome, next, waiting: Boolean(mine && !outcome), message: error || message || undefined });
   }
@@ -78,10 +78,11 @@ export function setupRouletteDuel(room, render) {
     if (round.outcome || !mine?.funded || !theirs?.secret) return;
     const entropy = await hash([roundId(), ...[mine.secret, theirs.secret].sort()].join(':'));
     const number = Number.parseInt(entropy.slice(0, 13), 16) % 37;
-    const color = colorOf(number);
-    const payout = mine.color !== color ? 0
-      : theirs.color === color ? mine.amount : mine.amount + theirs.amount;
+    const guessed = rouletteMultiplier(number, mine.color) > 0;
+    const otherGuessed = rouletteMultiplier(number, theirs.color) > 0;
+    const payout = !guessed ? 0 : otherGuessed ? mine.amount : mine.amount + theirs.amount;
     await settle(roundId(), payout);
+    await recordBet('duel', mine.amount, payout, { id: roundId(), detail: number });
     round.outcome = { number, payout };
     store();
   }
@@ -113,7 +114,7 @@ export function setupRouletteDuel(room, render) {
       if (message.number === round.number + 1 && round.next && round.outcome) await advance();
       if (message.number !== round.number) return;
       const bet = message.bet;
-      if (bet && validStake(bet.amount) && isColor(bet.color) && isCommitment(bet.commit)) {
+      if (bet && validStake(bet.amount) && validRoulettePrediction(bet.color) && isCommitment(bet.commit)) {
         const previous = round.theirs;
         if (previous && (previous.commit !== bet.commit || previous.amount !== bet.amount || previous.color !== bet.color)) return;
         const secret = isSecret(bet.secret) && await commitment(bet) === bet.commit ? bet.secret : null;
@@ -136,7 +137,7 @@ export function setupRouletteDuel(room, render) {
     showError,
     bet(amount, color) {
       return run(async () => {
-        if (!connection.connected || round.mine || !validStake(amount) || !isColor(color)) {
+        if (!connection.connected || round.mine || !validStake(amount) || !validRoulettePrediction(color)) {
           throw new Error('Проверьте ставку и подключение к комнате.');
         }
         error = '';

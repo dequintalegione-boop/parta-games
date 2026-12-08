@@ -1,3 +1,4 @@
+import { recordGame } from './profile.js';
 import { read, save } from './storage.js';
 
 const WIDTH = 10;
@@ -53,6 +54,7 @@ export function setupTetris() {
     piece = { shape, x: Math.floor((WIDTH - shape[0].length) / 2), y: 0 };
     if (!valid(shape, piece.x, piece.y)) {
       state = 'over';
+      void recordGame({ game: 'tetris', result: 'end', detail: points });
       piece = null;
       highScore();
     }

@@ -1,3 +1,4 @@
+import { recordGame } from './profile.js';
 import { read, save } from './storage.js';
 
 const byId = (id) => document.getElementById(id);
@@ -58,6 +59,9 @@ function setupTicTacToe() {
     if (mode.value === 'bot') {
       if (!win(board, '×')) robot();
     } else mark = mark === '×' ? '○' : '×';
+    const result = win(board, '×') ? 'win' : win(board, '○') ? (mode.value === 'bot' ? 'loss' : 'win')
+      : board.every(Boolean) ? 'draw' : null;
+    if (result) void recordGame({ game: 'ttt', result });
     render();
   }
 
@@ -111,7 +115,10 @@ function setupFifteen() {
     moves++;
     solved = goal();
     const best = read('fifteen-best');
-    if (solved && (!best || moves < best)) save('fifteen-best', moves);
+    if (solved) {
+      if (!best || moves < best) save('fifteen-best', moves);
+      void recordGame({ game: 'fifteen', result: 'win', detail: moves });
+    }
     render();
   }
 

@@ -19,6 +19,7 @@
         <a href="#home" data-nav="home">Главная</a>
         <a href="#room" data-nav="room">Комната</a>
         <a href="#kazik" data-nav="kazik">Казик</a>
+        <a href="#profile" data-nav="profile">Профиль</a>
       </nav>
       <button id="install" class="button subtle" hidden>Установить</button>
     </div>
@@ -141,7 +142,14 @@
             <button type="button" class="button gold durak-take" hidden>Забрать карты</button>
             <button type="button" class="button gold durak-forfeit" hidden>Сдаться</button>
           </div>
-          <div id="rocket-visual" class="rocket-visual" hidden><span class="rocket-mark" aria-hidden="true">➤</span><strong id="rocket-value">1,00×</strong></div>
+          <div id="rocket-visual" class="rocket-visual" hidden>
+            <div class="flight-history"><span>Прошлые запуски</span><ol id="flight-history" aria-label="Высота прошлых запусков"></ol></div>
+            <div class="flight-plot">
+              <strong id="rocket-value">1,00×</strong>
+              <canvas id="rocket-graph" width="520" height="245" aria-label="График множителя от времени"></canvas>
+              <p id="rocket-cash-marker" hidden></p>
+            </div>
+          </div>
         </div>
         <div class="kazik-controls">
           <h2 id="kazik-title">Слоты</h2>
@@ -153,7 +161,9 @@
           <p id="roulette-link" hidden><a href="#room">Подключить соперника в комнате</a></p>
           <form id="bet-form">
             <div class="bet-fields"><label>Ставка<input id="bet-amount" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
+            <label id="bet-kind-wrap" hidden>Тип ставки<select id="bet-kind"></select></label>
             <label id="guess-wrap" hidden>Прогноз<select id="bet-guess"></select></label></div>
+            <fieldset id="dice-picks" hidden><legend>Грани кубика</legend><div class="dice-picks"></div></fieldset>
             <button class="button gold" id="place-bet" type="submit">Крутить</button>
             <button class="button gold" id="cash-out" type="button" hidden>Забрать</button>
           </form>
@@ -202,6 +212,18 @@
         <div class="game-toolbar"><p id="checkers-status" role="status"></p><button type="button" class="button primary" id="new-checkers">Новая игра</button></div>
         <div id="checkers-field" class="field fleet checkers-field" aria-label="Шашечная доска"></div>
         <p class="hint">Вдвоём на одном экране. Взятия обязательны, простые шашки могут бить назад, дамки ходят по всей диагонали.</p>
+      </div>
+    </section>
+    <section id="profile" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Профиль</h1>
+      <div class="panel profile-panel">
+        <h2>Статистика</h2>
+        <dl id="profile-stats" class="profile-stats"></dl>
+      </div>
+      <div class="panel profile-panel">
+        <h2>История игр</h2>
+        <p id="profile-empty" class="hint">Здесь появятся завершённые партии и раунды.</p>
+        <ol id="profile-history" class="profile-history" aria-label="Последние завершённые игры"></ol>
       </div>
     </section>
     <template id="chat-template">
