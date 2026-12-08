@@ -8,13 +8,18 @@ const isSecret = (value) => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(
 const newRound = (number) => ({ number, mine: null, theirs: null, outcome: null, next: false, otherNext: false });
 
 export function setupDuel(room, rules, render) {
-  const { topic, history, valid, draw, guessed, label } = rules;
+  const { topic, history, valid, draw, guessed, label, validOutcome, validWeights } = rules;
   let connection = {};
   let round = newRound(1);
   let error = '';
   let queue = Promise.resolve();
   const key = () => topic + ':' + connection.id;
   const roundId = () => key() + ':' + round.number;
+  const roomWallet = () => connection.managed ? connection.id : undefined;
+  const ready = () => !connection.managed || Boolean(round.scenario);
+  const validScenario = ({ outcome, weights }) => weights === undefined
+    ? outcome === null || validOutcome(outcome)
+    : outcome === null && Boolean(validWeights?.(weights));
   const commitment = ({ amount, color, secret }) => hash(JSON.stringify([roundId(), amount, color, secret]));
 
   function show() {
@@ -28,12 +33,18 @@ export function setupDuel(room, rules, render) {
         message += payout === mine.amount ? 'Ставка возвращена.' : payout
           ? 'Вы забрали ' + coins.format(payout) + ' монет.' : 'Ставка сгорела.';
         if (next) message += ' Ждём соперника.';
-      } else if (mine && theirs) message = 'Ставки приняты. Определяем общий результат.';
+      } else if (!ready()) message = 'Создатель ещё выбирает исход или случайный раунд.';
+      else if (mine && theirs) message = 'Ставки приняты. Определяем общий результат.';
       else if (mine) message = 'Ставка принята. Ждём соперника.';
       else if (theirs) message = 'Соперник поставил ' + coins.format(theirs.amount) + ' монет.';
-      else message = 'Сделайте прогноз и поставьте монеты.';
+      else {
+        const scenario = round.scenario;
+        const summary = scenario?.weights ? 'Создатель настроил вероятности барабанов. '
+          : scenario?.outcome != null ? 'Создатель задал исход раунда. ' : '';
+        message = summary + 'Сделайте прогноз и поставьте монеты.';
+      }
     } else if (mine && !outcome) message = 'Ставка сохранена. Подключитесь к той же комнате, чтобы завершить раунд.';
-    render({ connected, outcome, next, waiting: moderating || Boolean(mine && !outcome), message: error || message || undefined });
+    render({ connected, outcome, next, waiting: !ready() || moderating || Boolean(mine && !outcome), message: error || message || undefined });
   }
 
   function store() {
@@ -45,7 +56,8 @@ export function setupDuel(room, rules, render) {
     const { mine, theirs, number, next } = round;
     const bet = mine?.funded ? { amount: mine.amount, color: mine.color, commit: mine.commit } : null;
     if (bet && theirs) bet.secret = mine.secret;
-    room.send(topic, { number, next, bet });
+    const scenario = connection.managed && connection.identity === connection.starter ? round.scenario : undefined;
+    room.send(topic, { number, next, bet, scenario });
   }
 
   function run(action) {
@@ -63,7 +75,7 @@ export function setupDuel(room, rules, render) {
     const mine = round.mine;
     if (!mine || mine.funded) return;
     try {
-      await reserve(roundId(), mine.amount);
+      await reserve(roundId(), mine.amount, roomWallet());
       mine.funded = true;
       store();
     } catch (failure) {
@@ -75,12 +87,12 @@ export function setupDuel(room, rules, render) {
 
   async function resolve() {
     const { mine, theirs } = round;
-    if (round.outcome || !mine?.funded || !theirs?.secret) return;
+    if (!ready() || round.outcome || !mine?.funded || !theirs?.secret) return;
     const entropy = await hash([roundId(), ...[mine.secret, theirs.secret].sort()].join(':'));
-    const number = draw(entropy);
+    const number = round.scenario?.outcome ?? draw(entropy, round.scenario?.weights);
     const payout = !guessed(number, mine.color) ? 0
       : guessed(number, theirs.color) ? mine.amount : mine.amount + theirs.amount;
-    await settle(roundId(), payout);
+    await settle(roundId(), payout, roomWallet());
     await recordBet(history, mine.amount, payout, { id: roundId(), detail: Array.isArray(number) ? number.join('') : number });
     round.outcome = { number, payout };
     store();
@@ -91,7 +103,7 @@ export function setupDuel(room, rules, render) {
     round = newRound(round.number + 1);
     store();
     sync();
-    await discardRound(previous);
+    await discardRound(previous, roomWallet());
   }
 
   room.onRemovalCheck(() => run(() => Boolean(round.outcome || (!round.mine && !round.theirs))));
@@ -114,6 +126,13 @@ export function setupDuel(room, rules, render) {
       if (!message || source.id !== connection.id || !connection.connected) return;
       if (message.number === round.number + 1 && round.next && round.outcome) await advance();
       if (message.number !== round.number) return;
+      const scenario = message.scenario;
+      if (connection.managed && source.opponent === source.starter &&
+          !round.scenario && scenario && validScenario(scenario)) {
+        round.scenario = { outcome: scenario.outcome, weights: scenario.weights };
+        store();
+      }
+      if (!ready()) return;
       const bet = message.bet;
       if (bet && validStake(bet.amount) && valid(bet.color) && isCommitment(bet.commit)) {
         const previous = round.theirs;
@@ -136,9 +155,23 @@ export function setupDuel(room, rules, render) {
 
   return {
     showError,
+    configure(outcome, weights) {
+      return run(() => {
+        if (!connection.connected || !connection.managed || connection.identity !== connection.starter ||
+            room.connection().moderating) throw new Error('Настройка доступна создателю подключённой комнаты.');
+        if (round.scenario || round.mine || round.theirs || round.outcome) {
+          throw new Error('Текущий раунд уже настроен. Завершите его и настройте следующий.');
+        }
+        const scenario = { outcome, weights };
+        if (!validScenario(scenario)) throw new Error('Выберите допустимый исход или распределение вероятностей.');
+        round.scenario = scenario;
+        store();
+        sync();
+      });
+    },
     bet(amount, color) {
       return run(async () => {
-        if (!connection.connected || room.connection().moderating || round.mine || !validStake(amount) || !valid(color)) {
+        if (!ready() || !connection.connected || room.connection().moderating || round.mine || !validStake(amount) || !valid(color)) {
           throw new Error('Проверьте ставку и подключение к комнате.');
         }
         error = '';

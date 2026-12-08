@@ -22,6 +22,8 @@ export function setupRoom() {
   let auth = null;
   let online = false;
   let busy = false;
+  let revealedFleet = null;
+  let fleetRequested = false;
   const messageListeners = new Map();
   const connectionListeners = new Set();
   let lastConnection = '';
@@ -30,7 +32,7 @@ export function setupRoom() {
   const removalChecks = [];
 
   function connection() {
-    return { connected: online && channel?.readyState === 'open', id: room?.id, identity, starter: room?.starter, moderating: Boolean(removal) };
+    return { connected: online && channel?.readyState === 'open', id: room?.id, identity, starter: room?.starter, opponent: room?.opponent, managed: room?.managed === true, moderating: Boolean(removal) };
   }
 
   function notifyConnection() {
@@ -58,6 +60,8 @@ export function setupRoom() {
     peer = undefined;
     channel = undefined;
     auth = null;
+    revealedFleet = null;
+    fleetRequested = false;
     online = false;
     previous?.close();
   }
@@ -140,7 +144,7 @@ export function setupRoom() {
   function sendHello() {
     send({
       type: 'hello', id: identity, starter: room.starter,
-      ready: room.game.ready, rematch: room.game.rematch,
+      ready: room.game.ready, rematch: room.game.rematch, management: room.managed === true ? 1 : undefined,
     });
   }
 
@@ -160,12 +164,12 @@ export function setupRoom() {
     setTimeout(() => disconnected(current, 'Соперник ввёл неверный пароль. Создайте новое приглашение.'), 800);
   }
 
-  function makeRoom(id, starter = '', label = '', password = null) {
-    return { id, starter, label, password, locked: Boolean(password), opponent: '', game: newRound() };
+  function makeRoom(id, starter = '', label = '', password = null, managed = false) {
+    return { id, starter, label, password, managed, locked: Boolean(password), opponent: '', game: newRound() };
   }
 
   async function invite(resume) {
-    if (testMode || busy || online || (resume && (!room || (room.locked && !room.password)))) return;
+    if (testMode || busy || online || (resume && (!room || (room.locked && !room.password) || (room.managed && room.starter !== identity)))) return;
     try {
       busy = true;
       output.value = '';
@@ -177,7 +181,7 @@ export function setupRoom() {
       const phrase = passwordInput.value;
       passwordInput.value = '';
       const selectedRoom = resume ? room : makeRoom(crypto.randomUUID(), identity, byId('room-name').value.trim(),
-        phrase ? await makePassword(phrase) : null);
+        phrase ? await makePassword(phrase) : null, byId('room-managed').checked);
       const current = createPeer();
       if (selectedRoom.password) auth = { role: 'owner', verified: false, checking: false };
       exchange = crypto.randomUUID();
@@ -187,6 +191,7 @@ export function setupRoom() {
       persist();
       output.value = encodeSignal(description, room.id, exchange, {
         label: room.label || 'Морской бой', locked: Boolean(room.locked),
+        managed: room.managed, manager: room.managed ? identity : undefined,
       });
       say('Передайте приглашение сопернику. Затем вставьте его ответ.');
     } catch (error) {
@@ -206,6 +211,7 @@ export function setupRoom() {
     output.value = '';
     input.value = '';
     byId('join-password').value = '';
+    byId('join-managed').checked = false;
     inspectInvitation();
     say('Вставьте приглашение, полученное от соперника.');
     render();
@@ -223,6 +229,13 @@ export function setupRoom() {
       if (mode === 'join') {
         const invitation = decodeSignal(input.value, 'offer');
         const passwordInput = byId('join-password');
+        if (invitation.managed && !byId('join-managed').checked) {
+          throw new Error('Для входа подтвердите правила комнаты.');
+        }
+        if (room?.id === invitation.room && (Boolean(room.managed) !== invitation.managed ||
+            invitation.managed && room.starter !== invitation.manager)) {
+          throw new Error('Правила приглашения не совпадают с сохранённой комнатой.');
+        }
         if (invitation.locked === true && !passwordInput.value) throw new Error('Введите пароль комнаты.');
         if (room?.id === invitation.room && room.password) {
           throw new Error('Для этой защищённой комнаты приглашение создаёт её владелец.');
@@ -235,16 +248,16 @@ export function setupRoom() {
         });
         await current.setRemoteDescription({ type: 'offer', sdp: invitation.sdp });
         const description = await collectCandidates(current, await current.createAnswer());
-        if (room?.id !== invitation.room) room = makeRoom(invitation.room);
+        if (room?.id !== invitation.room) room = makeRoom(invitation.room, invitation.manager, '', null, invitation.managed);
         room.label = invitation.label || room.label;
         room.locked = invitation.locked === true || Boolean(room.locked);
         persist();
-        output.value = encodeSignal(description, room.id, invitation.exchange);
+        output.value = encodeSignal(description, room.id, invitation.exchange, { managed: room.managed });
         mode = 'answer';
         say('Передайте ответ сопернику. Комната откроется после подключения.');
       } else if (mode === 'offer' && peer) {
         const answer = decodeSignal(input.value, 'answer');
-        if (answer.room !== room.id || answer.exchange !== exchange) {
+        if (answer.room !== room.id || answer.exchange !== exchange || answer.managed !== Boolean(room.managed)) {
           throw new Error('Ответ относится к другому приглашению.');
         }
         await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
@@ -267,6 +280,11 @@ export function setupRoom() {
   function handleHello(message) {
     if (online || typeof message.id !== 'string' || message.id === identity ||
         !/^[a-f0-9-]{36}$/.test(message.id)) return;
+    if ((message.management === 1) !== Boolean(room.managed) ||
+        (room.managed && room.starter !== identity && message.id !== room.starter)) {
+      disconnected(peer, 'Устройства не согласовали правила комнаты.');
+      return;
+    }
     if (room.opponent && room.opponent !== message.id) {
       send({ type: 'reserved' });
       disconnected(peer, 'Эта комната сохранена для предыдущего соперника.');
@@ -345,6 +363,8 @@ export function setupRoom() {
   }
 
   function switchRound() {
+    revealedFleet = null;
+    fleetRequested = false;
     room.game = newRound(room.game.round + 1);
     persist();
     send({ type: 'round' });
@@ -367,7 +387,7 @@ export function setupRoom() {
 
   function finishRemoval(owner) {
     closePeer();
-    room = owner ? makeRoom(crypto.randomUUID(), identity, room.label, room.password) : null;
+    room = owner ? makeRoom(crypto.randomUUID(), identity, room.label, room.password, room.managed) : null;
     persist();
     mode = '';
     busy = false;
@@ -439,6 +459,22 @@ export function setupRoom() {
       return;
     }
     if (!online) return;
+    if (room.managed && message.round === room.game.round && message.type === 'managed-fleet-request' &&
+        room.starter === room.opponent && room.game.ready) {
+      send({ type: 'managed-fleet', cells: room.game.fleet });
+      say('Ваш флот показан создателю по правилам комнаты.');
+      return;
+    }
+    if (room.managed && message.round === room.game.round && message.type === 'managed-fleet' &&
+        room.starter === identity && fleetRequested && Array.isArray(message.cells) &&
+        message.cells.length === FLEET_SIZE && message.cells.every(validCell) &&
+        new Set(message.cells).size === FLEET_SIZE) {
+      fleetRequested = false;
+      revealedFleet = message.cells;
+      say('Флот участника показан по правилам комнаты.');
+      renderBattle();
+      return;
+    }
     if (['remove-check', 'remove-reply', 'remove-final'].includes(message.type)) {
       void handleRemoval(message);
       return;
@@ -528,12 +564,17 @@ export function setupRoom() {
     byId('rematch').disabled = !online || game.rematch;
     byId('rematch').textContent = game.rematch ? 'Ждём соперника' : 'Сыграть ещё';
     renderGrid(ownCells, game.incoming, game.fleet, false);
-    renderGrid(targetCells, game.outgoing, [], online && myTurn(game) && game.pending === null);
+    renderGrid(targetCells, game.outgoing, revealedFleet ?? [], online && myTurn(game) && game.pending === null);
   }
 
   function inspectInvitation() {
-    let locked = false;
-    try { locked = mode === 'join' && decodeSignal(input.value, 'offer').locked === true; } catch {}
+    let invitation;
+    try { if (mode === 'join') invitation = decodeSignal(input.value, 'offer'); } catch {}
+    const locked = invitation?.locked === true;
+    const managed = invitation?.managed === true;
+    byId('join-managed-wrap').hidden = !managed;
+    byId('join-managed').disabled = !managed;
+    byId('join-managed').required = managed;
     byId('join-password-wrap').hidden = !locked;
     byId('join-password').disabled = !locked;
     byId('join-password').required = locked;
@@ -552,7 +593,7 @@ export function setupRoom() {
     byId('join-room').hidden = online;
     byId('create-room').disabled = testMode || busy || !window.RTCPeerConnection;
     byId('join-room').disabled = byId('create-room').disabled;
-    byId('resume-room').hidden = online || !room || (room.locked && !room.password);
+    byId('resume-room').hidden = online || !room || (room.locked && !room.password) || (room.managed && room.starter !== identity);
     byId('resume-room').disabled = byId('create-room').disabled;
     receive.hidden = !['offer', 'join'].includes(mode);
     byId('signal-send').hidden = !output.value || !['offer', 'answer'].includes(mode);
@@ -574,7 +615,10 @@ export function setupRoom() {
     event.preventDefault();
     void invite(false);
   });
-  input.addEventListener('input', inspectInvitation);
+  input.addEventListener('input', () => {
+    byId('join-managed').checked = false;
+    inspectInvitation();
+  });
   byId('resume-room').addEventListener('click', () => invite(true));
   byId('join-room').addEventListener('click', showJoin);
   byId('leave-room').addEventListener('click', () =>
@@ -604,7 +648,7 @@ export function setupRoom() {
     target.value = '';
     if (!file) return;
     if (file.size > 64000) { say('Файл подключения слишком большой.'); return; }
-    try { input.value = await file.text(); inspectInvitation(); }
+    try { input.value = await file.text(); byId('join-managed').checked = false; inspectInvitation(); }
     catch { say('Файл подключения не удалось прочитать.'); }
   });
   byId('shuffle').addEventListener('click', () => {
@@ -634,6 +678,11 @@ export function setupRoom() {
   render();
   return {
     connection,
+    requestFleet() {
+      if (!connection().connected || !room.managed || room.starter !== identity || !room.game.otherReady) return false;
+      fleetRequested = send({ type: 'managed-fleet-request' });
+      return fleetRequested;
+    },
     onRemovalCheck(check) { removalChecks.push(check); },
     onConnection(listener) {
       connectionListeners.add(listener);

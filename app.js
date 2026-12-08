@@ -1,6 +1,7 @@
 import { setupMines } from './mines.js';
 import { setupRoom } from './room.js';
 import { setupKazik } from './kazik.js';
+import { setupRoomAdmin } from './room-admin.js';
 import { setupChat } from './room-chat.js';
 import { setupClassic } from './classic.js';
 import { setupCheckers } from './checkers.js';
@@ -55,7 +56,8 @@ drawBoard('.mini-sea', [
 
 setupMines();
 const room = setupRoom();
-setupKazik(room);
+const kazik = setupKazik(room);
+setupRoomAdmin(room, kazik);
 setupChat(room);
 setupClassic(room);
 setupCheckers(room);

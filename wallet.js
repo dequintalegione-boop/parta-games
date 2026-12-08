@@ -1,32 +1,35 @@
 import { testMode } from './test-state.js';
 
 const KEY = testMode ? 'parta:test-wallet' : 'parta:kazik-wallet';
+const walletKey = (roomId) => roomId ? 'parta:managed-wallet:' + roomId : KEY;
+const isId = (id) => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id);
 export const STARTING_BALANCE = 10_000;
 export const MAX_STAKE = 1_000_000;
 export const coins = new Intl.NumberFormat('ru-RU');
 
-function load() {
-  const saved = localStorage.getItem(KEY);
+function load(key) {
+  const saved = localStorage.getItem(key);
   return saved ? JSON.parse(saved) : { balance: STARTING_BALANCE, rounds: {} };
 }
 
-export function balance() {
+export function balance(roomId) {
   try {
-    return load().balance;
+    return load(walletKey(roomId)).balance;
   } catch {
     return STARTING_BALANCE;
   }
 }
 
-function update(edit) {
+function update(edit, roomId) {
+  const key = walletKey(roomId);
   function transaction() {
-    const wallet = load();
+    const wallet = load(key);
     const result = edit(wallet);
-    localStorage.setItem(KEY, JSON.stringify(wallet));
+    localStorage.setItem(key, JSON.stringify(wallet));
     window.dispatchEvent(new Event('parta-wallet'));
     return result;
   }
-  return navigator.locks ? navigator.locks.request(KEY, transaction) : Promise.resolve().then(transaction);
+  return navigator.locks ? navigator.locks.request(key, transaction) : Promise.resolve().then(transaction);
 }
 
 export function validStake(amount) {
@@ -45,7 +48,7 @@ function checkStake(wallet, stake) {
   if (wallet.balance < stake) throw new Error('На балансе недостаточно монет.');
 }
 
-export function reserve(id, stake) {
+export function reserve(id, stake, roomId) {
   return update((wallet) => {
     wallet.rounds ??= {};
     const existing = wallet.rounds[id];
@@ -56,22 +59,22 @@ export function reserve(id, stake) {
     checkStake(wallet, stake);
     wallet.balance -= stake;
     wallet.rounds[id] = { stake, paid: false };
-  });
+  }, roomId);
 }
 
-export function settle(id, payout) {
+export function settle(id, payout, roomId) {
   return update((wallet) => {
     const round = wallet.rounds?.[id];
     if (!round || round.paid) return;
     wallet.balance += payout;
     round.paid = true;
-  });
+  }, roomId);
 }
 
-export function discardRound(id) {
+export function discardRound(id, roomId) {
   return update((wallet) => {
     if (wallet.rounds?.[id]?.paid) delete wallet.rounds[id];
-  });
+  }, roomId);
 }
 
 export function adjustTestCoins(delta) {
@@ -82,4 +85,24 @@ export function adjustTestCoins(delta) {
     if (wallet.balance + delta < 0) throw new Error('В песочнице недостаточно монет.');
     wallet.balance += delta;
   });
+}
+
+export function adjustRoomCoins(roomId, operation, delta) {
+  if (!isId(roomId) || !isId(operation) || !Number.isInteger(delta) || !validStake(Math.abs(delta))) {
+    return Promise.reject(new Error('Некорректная операция с монетами комнаты.'));
+  }
+  return update((wallet) => {
+    wallet.adjustments ??= {};
+    const previous = wallet.adjustments[operation];
+    if (previous) {
+      if (previous.delta !== delta) throw new Error('Параметры операции изменились.');
+      return previous;
+    }
+    const next = wallet.balance + delta;
+    const applied = next >= 0 && Number.isSafeInteger(next);
+    if (applied) wallet.balance = next;
+    const result = { delta, applied };
+    wallet.adjustments[operation] = result;
+    return result;
+  }, roomId);
 }

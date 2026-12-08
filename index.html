@@ -90,6 +90,7 @@
         <form class="signal room-create-form" id="room-create-form" hidden>
           <label>Название комнаты<input id="room-name" maxlength="40" placeholder="Морской бой"></label>
           <label>Пароль для входа<input id="room-password" type="password" maxlength="128" autocomplete="new-password" placeholder="Пусто для открытой комнаты"></label>
+          <label class="inline-choice"><input id="room-managed" type="checkbox"> Разрешить управление монетами, исходами и показом флота</label>
           <button type="submit" class="button primary">Создать приглашение</button>
         </form>
         <div class="signal" id="signal-send" hidden>
@@ -101,6 +102,7 @@
           <label for="signal-in" id="signal-input-label"></label>
           <textarea id="signal-in" rows="3" required maxlength="64000"></textarea>
           <label id="join-password-wrap" hidden>Пароль комнаты<input id="join-password" type="password" maxlength="128" autocomplete="current-password"></label>
+          <label id="join-managed-wrap" class="inline-choice" hidden><input id="join-managed" type="checkbox"> Я согласен: создатель может менять монеты этой комнаты, задавать исходы раундов и смотреть мой флот.</label>
           <label class="file-label">Или выберите файл <input type="file" id="load-code" accept=".txt,text/plain"></label>
           <button type="submit" class="button primary" id="submit-code"></button>
         </form>
@@ -108,6 +110,7 @@
         <a id="room-training-link" href="#profile" class="button outline" hidden>Тренировочное поле в профиле</a>
         <a id="room-kazik" href="#kazik" class="button outline" hidden>Перейти в Казик</a>
       </div>
+      <div id="admin-room"></div>
       <div id="chat-room"></div>
       <div class="panel battle-panel" id="battle" hidden>
         <div class="game-toolbar">
@@ -128,7 +131,7 @@
     <section id="kazik" class="game-page kazik-page" data-page hidden>
       <div class="kazik-header">
         <h1>Казик</h1>
-        <div class="wallet"><span>Игровой баланс</span><strong id="coin-balance">10 000</strong><span>монет</span></div>
+        <div class="wallet"><span id="balance-label">Игровой баланс</span><strong id="coin-balance">10 000</strong><span>монет</span></div>
       </div>
       <div id="kazik-games" class="kazik-games" aria-label="Игры в Казике">
         <button type="button" class="kazik-game" data-game="slots" aria-pressed="true"><span aria-hidden="true">◇</span> Слоты</button>
@@ -183,6 +186,7 @@
           <details id="slot-payouts"><summary>Выплаты за три символа</summary><ul id="payout-list"></ul></details>
         </div>
       </div>
+      <div id="admin-kazik"></div>
       <div id="chat-kazik"></div>
     </section>
     <section id="tetris" class="game-page" data-page hidden>
@@ -346,6 +350,38 @@
     <p id="game-diagnostic" role="status"></p>
     <div id="test-game-controls"></div>
   </details>
+  <template id="room-admin-template">
+    <section class="panel room-admin" aria-label="Управляемая комната" hidden>
+      <h2>Управляемая комната</h2>
+      <p class="hint">Монеты принадлежат этой комнате. Создатель может менять баланс, задавать исход перед ставками и запрашивать показ флота.</p>
+      <p id="managed-balances" aria-live="polite"></p>
+      <details id="room-admin-tools" hidden>
+        <summary>Управление</summary>
+        <form id="room-coins-form" class="test-form">
+          <label>Баланс<select id="room-coins-target"><option value="self">Мой</option><option value="guest">Участника</option></select></label>
+          <label>Монеты<input id="room-coins-amount" type="number" min="1" max="1000000" step="1" value="100" required></label>
+          <button type="submit" class="button primary" value="credit">Начислить</button>
+          <button type="submit" class="button outline" value="debit">Списать</button>
+          <button type="button" class="button outline" id="room-coins-retry" hidden>Повторить отправку</button>
+        </form>
+        <form id="room-scenario-form" class="test-form">
+          <label>Игра<select id="room-scenario-game"><option value="roulette">Рулетка</option><option value="dice">Кубик</option><option value="coin">Монетка</option><option value="slots">Слоты</option></select></label>
+          <span id="room-scenario-picks"></span>
+          <button type="submit" class="button primary" value="fixed">Задать исход</button>
+          <button type="submit" class="button outline" value="random">Обычный случайный исход</button>
+          <fieldset id="room-slot-weights" hidden>
+            <legend>Вероятность символа на каждом барабане</legend>
+            <div class="test-form" id="room-slot-inputs"></div>
+            <p class="hint">Сумма должна быть 100%.</p>
+          </fieldset>
+          <button type="submit" class="button outline" id="room-scenario-weights" value="weights" hidden>Применить вероятности</button>
+        </form>
+        <button type="button" class="button outline" id="room-fleet-request">Показать флот соперника</button>
+        <p id="room-admin-status" role="status"></p>
+      </details>
+      <p id="room-admin-event" role="status"></p>
+    </section>
+  </template>
   <footer><span>Парта</span><span>Мини-игры в браузере</span></footer>
   <script type="module" src="./app.js"></script>
 </body>

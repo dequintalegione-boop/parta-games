@@ -1,3 +1,4 @@
+import { symbols, symbolIndex, validWeights } from './slot-symbols.js';
 import { testMode, testOptions } from './test-state.js';
 import { balance, coins, discardRound, playStake, reserve, settle } from './wallet.js';
 import { COLORS, colorOf, dicePayout, randomInt, rouletteMultiplier, validRoulettePrediction } from './chance.js';
@@ -10,14 +11,6 @@ import { setupDurak } from './durak.js';
 const byId = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const symbols = [
-  { icon: '●', name: 'Жемчуг', weight: 28, payout: 4, color: '#496b57' },
-  { icon: '▲', name: 'Янтарь', weight: 25, payout: 6, color: '#97682c' },
-  { icon: '◆', name: 'Кристалл', weight: 22, payout: 9, color: '#44748c' },
-  { icon: '♥', name: 'Рубин', weight: 15, payout: 15, color: '#9e444d' },
-  { icon: '✦', name: 'Звезда', weight: 7, payout: 30, color: '#a77227' },
-  { icon: '7', name: 'Семёрка', weight: 3, payout: 100, color: '#754e78' },
-];
 const games = {
   slots: { name: 'Слоты', visual: 'slot-machine', action: 'Крутить', rules: 'Три барабана, одна линия. Пара возвращает ставку, три одинаковых символа дают выплату.' },
   roulette: { name: 'Рулетка', visual: 'roulette-visual', action: 'Крутить', rules: 'Цвет и чётность платят ×2. Точное число и зелёный ноль — ×36. Ноль не считается чётным в рулетке.' },
@@ -34,25 +27,23 @@ const colors = [['red', 'Красное'], ['black', 'Чёрное'], ['green', 
 const parity = [['even', 'Чётное'], ['odd', 'Нечётное']];
 const coinSides = [['0', 'Орёл'], ['1', 'Решка']];
 const slotBets = [['3', 'Без совпадений'], ['2', 'Пара'], ['1', 'Три одинаковых']];
+const isNumber = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const drawValue = (entropy, size) => Number.parseInt(entropy.slice(0, 13), 16) % size;
-function slotSymbolIndex(number) {
-  return symbols.findIndex(({ weight }) => (number -= weight) < 0);
-}
 const diceFacesValid = (value) => /^[1-6]{1,6}$/.test(value) && new Set(value).size === value.length;
 const duels = {
   roulette: {
-    topic: 'roulette', history: 'duel', valid: validRoulettePrediction,
+    topic: 'roulette', history: 'duel', valid: validRoulettePrediction, validOutcome: (value) => isNumber(value, 0, 36),
     draw: (entropy) => drawValue(entropy, 37),
     guessed: (outcome, bet) => rouletteMultiplier(outcome, bet) > 0,
     label: (outcome) => outcome + ' · ' + COLORS[colorOf(outcome)],
   },
   coin: {
-    topic: 'coin-duel', history: 'coin-duel', valid: (bet) => bet === '0' || bet === '1',
+    topic: 'coin-duel', history: 'coin-duel', valid: (bet) => bet === '0' || bet === '1', validOutcome: (value) => isNumber(value, 0, 1),
     draw: (entropy) => drawValue(entropy, 2), guessed: (outcome, bet) => String(outcome) === bet,
     label: (outcome) => coinSides[outcome][1],
   },
   dice: {
-    topic: 'dice-duel', history: 'dice-duel',
+    topic: 'dice-duel', history: 'dice-duel', validOutcome: (value) => isNumber(value, 1, 6),
     valid: (bet) => typeof bet === 'string' && (bet === 'even' || bet === 'odd' || diceFacesValid(bet)),
     draw: (entropy) => drawValue(entropy, 6) + 1,
     guessed: (outcome, bet) => dicePayout(outcome, diceFacesValid(bet) ? [...bet].map(Number) : bet, 1) > 0,
@@ -60,8 +51,10 @@ const duels = {
   },
   slots: {
     topic: 'slots-duel', history: 'slots-duel', valid: (bet) => ['1', '2', '3'].includes(bet),
-    draw: (entropy) => Array.from({ length: 3 }, (_, index) =>
-      slotSymbolIndex(Number.parseInt(entropy.slice(index * 8, index * 8 + 8), 16) % 100)),
+    validOutcome: (value) => Array.isArray(value) && value.length === 3 && value.every((symbol) => isNumber(symbol, 0, symbols.length - 1)),
+    validWeights,
+    draw: (entropy, weights) => Array.from({ length: 3 }, (_, index) =>
+      symbolIndex(Number.parseInt(entropy.slice(index * 8, index * 8 + 8), 16) % (weights ? 1000 : 100), weights)),
     guessed: (outcome, bet) => new Set(outcome).size === Number(bet),
     label: (outcome) => outcome.map((index) => symbols[index].name).join(' · '),
   },
@@ -73,7 +66,7 @@ function setOptions(select, options) {
 }
 
 function pickSymbol() {
-  return symbols[slotSymbolIndex(randomInt(100))];
+  return symbols[symbolIndex(randomInt(100))];
 }
 
 export function setupKazik(room) {
@@ -195,6 +188,7 @@ export function setupKazik(room) {
     submit.textContent = settings.action;
     cashOut.hidden = !rocket.canCash;
     if (lan()) updateDuel();
+    renderBalance();
   }
 
   function drawReel(reel, symbol) {
@@ -374,7 +368,13 @@ export function setupKazik(room) {
     item.textContent = name + ' — ×' + payout;
     return item;
   }));
-  function renderBalance() { byId('coin-balance').textContent = coins.format(balance()); }
+  function renderBalance() {
+    const current = room.connection();
+    const managed = lan() && current.managed;
+    byId('balance-label').textContent = managed ? 'Монеты комнаты' : 'Игровой баланс';
+    byId('coin-balance').textContent = coins.format(balance(managed ? current.id : undefined));
+  }
+  room.onConnection(renderBalance);
   window.addEventListener('storage', renderBalance);
   window.addEventListener('parta-wallet', renderBalance);
   window.addEventListener('parta-test-options', () => {
@@ -388,4 +388,5 @@ export function setupKazik(room) {
   renderBalance();
   prepare();
   render();
+  return { configure: (name, value, weights) => setups[name]?.configure(value, weights) };
 }

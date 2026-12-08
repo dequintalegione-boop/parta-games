@@ -285,3 +285,13 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 #billiards-field { display: block; width: min(100%, 720px); height: auto; border-radius: 11px; }
 .billiards-controls { margin: 11px 0 7px; }
 .billiards-controls label { display: grid; gap: 3px; font-size: .84rem; }
+.room-create-form .inline-choice, #join-managed-wrap { display: flex; align-items: flex-start; gap: 7px; }
+.room-create-form .inline-choice input { width: auto; margin: 3px 0 0; }
+#join-managed { margin: 3px 0 0; }
+.room-admin { margin-top: 15px; }
+.room-admin p:not(:first-child) { margin-top: 8px; }
+.room-admin summary { cursor: pointer; margin-top: 12px; color: var(--green); font-weight: 750; }
+#room-scenario-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+#room-admin-status, #room-admin-event { font-size: .88rem; color: var(--green); }
+#room-slot-weights { flex-basis: 100%; border: 1px solid var(--line); border-radius: 8px; }
+#room-slot-inputs input { width: 68px; }
