@@ -4,9 +4,10 @@ import { stakeControls, stakeSummary } from './stake-controls.js';
 
 const isToken = (value) => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 
-export function setupNetworkWager(room, game, snapshot, changed) {
+export function setupNetworkWager(room, game, snapshot, changed, anchor) {
   const panel = document.getElementById('net-wager-template').content.firstElementChild.cloneNode(true);
-  document.getElementById(game === 'battle' ? 'room' : game).querySelector('h1').after(panel);
+  if (anchor) anchor.append(panel);
+  else document.getElementById(game === 'battle' ? 'room' : game).querySelector('h1').after(panel);
   const form = panel.querySelector('form');
   const input = form.elements.amount;
   const submit = form.querySelector('button');

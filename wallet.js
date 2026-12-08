@@ -115,3 +115,21 @@ export function adjustRoomCoins(roomId, operation, delta) {
     return result;
   }, roomId);
 }
+
+export function receiveTransfer(id, amount, roomId) {
+  if (typeof id !== 'string' || !validStake(amount)) return Promise.reject(new Error('Некорректный перевод.'));
+  return update((wallet) => {
+    wallet.transfers ??= {};
+    const previous = wallet.transfers[id];
+    if (previous) {
+      if (previous.amount !== amount) throw new Error('Сумма перевода изменилась.');
+      return previous;
+    }
+    const next = wallet.balance + amount;
+    const applied = Number.isSafeInteger(next);
+    if (applied) wallet.balance = next;
+    const result = { amount, applied };
+    wallet.transfers[id] = result;
+    return result;
+  }, roomId);
+}

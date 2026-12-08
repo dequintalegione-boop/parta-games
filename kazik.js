@@ -1,3 +1,6 @@
+import { setupNetworkDurak } from './durak-lan.js';
+import { setupBlackjack, setupPoker } from './casino-cards.js';
+import { setupSectors, MAX_SECTOR_PAYOUT } from './sectors.js';
 import { stakeControls } from './stake-controls.js';
 import { symbols, symbolIndex, validWeights } from './slot-symbols.js';
 import { testMode, testOptions } from './test-state.js';
@@ -13,6 +16,9 @@ const byId = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const games = {
+  blackjack: { name: 'Блэкджек', visual: 'blackjack-visual', action: 'Раздать карты', rules: 'Наберите больше очков, чем дилер, не переходя 21. Дилер берёт до 17. Блэкджек платит ×2,5 с возвратом ставки, обычная победа — ×2.' },
+  poker: { name: 'Покер', visual: 'poker-visual', action: 'Раздать карты', rules: 'Видеопокер на пяти картах. Оставьте любые карты и обменяйте остальные. Выплата начинается с пары валетов.' },
+  sectors: { name: 'Шесть секторов', visual: 'sectors-visual', action: 'Начать раунд', rules: 'Открывайте сектора. Один из шести завершает раунд проигрышем. Каждый безопасный сектор добавляет 0,25 к выплате. Забрать можно после первого удачного открытия.' },
   slots: { name: 'Слоты', visual: 'slot-machine', action: 'Крутить', rules: 'Три барабана, одна линия. Пара возвращает ставку, три одинаковых символа дают выплату.' },
   roulette: { name: 'Рулетка', visual: 'roulette-visual', action: 'Крутить', rules: 'Цвет и чётность платят ×2. Точное число и зелёный ноль — ×36. Ноль не считается чётным в рулетке.' },
   dice: { name: 'Кубик', visual: 'dice-visual', action: 'Бросить кубик', rules: 'Выберите одну или несколько граней. При попадании выплата равна ставке × 6 ÷ число граней, с округлением вниз. Чётность платит ×2.' },
@@ -105,6 +111,7 @@ export function setupKazik(room) {
   let game = 'slots';
   const gameModes = {};
   const lan = () => gameModes[game] === 'lan';
+  const durakLan = () => game === 'durak' && lan();
   let busy = false;
   let cardBet = null;
   const upcoming = new Map();
@@ -117,24 +124,34 @@ export function setupKazik(room) {
   ]));
   const say = (message) => { result.textContent = message; };
   const rocket = setupRocket({ say, changed: render, ended: () => { upcoming.delete('rocket'); prepare(); } });
-  const durak = setupDurak(byId('durak-visual'), async (outcome) => {
-    const { id, amount } = cardBet;
+  async function finishCards(multiplier, message) {
+    if (!cardBet) return;
+    const { id, amount, name } = cardBet;
     try {
-      const payout = outcome === 'win' ? amount * 2 : outcome === 'draw' ? amount : 0;
+      const payout = Math.floor(amount * multiplier);
       await settle(id, payout);
-      await recordBet('durak', amount, payout, { id });
+      await recordBet(name, amount, payout, { id });
       await discardRound(id);
-      say(outcome === 'win' ? 'Победа! Выплата: ' + coins.format(payout) + ' монет.'
-        : outcome === 'draw' ? 'Ничья. Ставка возвращена.' : 'Соперник победил. Ставка сгорела.');
+      say(message + (payout ? ' Выплата: ' + coins.format(payout) + ' монет.' : ' Ставка сгорела.'));
     } catch (error) {
       say(error.message || 'Ошибка сохранения ставки.');
     } finally {
       cardBet = null;
-      upcoming.delete('durak');
+      upcoming.delete(name);
       prepare();
       render();
     }
-  });
+  }
+
+  const durak = setupDurak(byId('durak-visual'), (outcome) => finishCards(outcome === 'win' ? 2 : outcome === 'draw' ? 1 : 0,
+    outcome === 'win' ? 'Победа!' : outcome === 'draw' ? 'Ничья.' : 'Соперник победил.'));
+  const networkDurak = setupNetworkDurak(room, durakLan);
+  const cardTables = {
+    durak: [durak, 2],
+    blackjack: [setupBlackjack(byId('blackjack-visual'), finishCards), 2.5],
+    poker: [setupPoker(byId('poker-visual'), finishCards), 250],
+    sectors: [setupSectors(byId('sectors-visual'), finishCards), MAX_SECTOR_PAYOUT],
+  };
 
   function showNumber(number) {
     roulette.textContent = number;
@@ -167,32 +184,34 @@ export function setupKazik(room) {
   function render() {
     for (const [name, settings] of Object.entries(games)) {
       panel.querySelector('[data-game=' + name + ']').setAttribute('aria-pressed', name === game);
-      byId(settings.visual).hidden = name !== game;
+      byId(settings.visual).hidden = name !== game || (name === 'durak' && durakLan());
     }
     const settings = games[game];
     byId('kazik-title').textContent = settings.name;
-    byId('kazik-rules').textContent = lan()
+    byId('kazik-rules').textContent = durakLan() ? 'Подкидной дурак вдвоём. Можно играть без ставки или на общий банк.' : lan()
       ? 'Оба игрока делают прогноз. Один угадавший забирает весь банк. Если угадали оба, ставки возвращаются. Если никто не угадал, банк сгорает.'
       : settings.rules;
     byId('bet-kind-wrap').hidden = !kinds[game];
     dicePicks.hidden = game !== 'dice' || kind.value !== 'faces';
     byId('guess-wrap').hidden = game !== 'roulette' && game !== 'coin' && !(game === 'dice' && kind.value === 'parity') && !(game === 'slots' && lan());
     byId('slot-payouts').hidden = game !== 'slots' || lan();
-    byId('roulette-modes').hidden = !duels[game] || testMode;
+    byId('roulette-modes').hidden = (!duels[game] && game !== 'durak') || testMode;
     for (const button of byId('roulette-modes').children) {
       button.setAttribute('aria-pressed', button.dataset.rouletteMode === (gameModes[game] ?? 'solo'));
     }
-    byId('roulette-link').hidden = true;
+    byId('roulette-link').hidden = !durakLan() || room.connection().connected;
+    form.hidden = durakLan();
     guess.disabled = false;
     kind.disabled = false;
     dicePicks.disabled = false;
-    stake.disabled = (game === 'durak' && Boolean(cardBet)) || (game === 'rocket' && rocket.active);
-    submit.disabled = busy || (game === 'durak' && Boolean(cardBet));
+    stake.disabled = Boolean(cardBet) || (game === 'rocket' && rocket.active);
+    submit.disabled = busy || Boolean(cardBet);
     shortcuts.disabled = stake.disabled || submit.disabled;
-    submit.hidden = rocket.active;
+    submit.hidden = rocket.active || Boolean(cardBet);
     submit.textContent = settings.action;
     cashOut.hidden = !rocket.canCash;
-    if (lan()) updateDuel();
+    if (lan() && !durakLan()) updateDuel();
+    networkDurak.render();
     renderBalance();
   }
 
@@ -218,7 +237,7 @@ export function setupKazik(room) {
   }
 
   function prepare() {
-    if (!testMode || rocket.active || cardBet) return;
+    if (!testMode || rocket.active || cardBet || (cardTables[game] && game !== 'durak')) return;
     if (!upcoming.has(game)) upcoming.set(game, nextValue(game));
     const value = upcoming.get(game);
     const preview = game === 'slots' ? value.map(({ name }) => name).join(' · ')
@@ -322,7 +341,7 @@ export function setupKazik(room) {
 
   byId('roulette-modes').addEventListener('click', (event) => {
     const button = event.target.closest('[data-roulette-mode]');
-    if (!button || busy) return;
+    if (!button || busy || cardBet || rocket.active) return;
     gameModes[game] = button.dataset.rouletteMode;
     if (!lan()) say('');
     if (game === 'slots') renderGuessOptions();
@@ -331,7 +350,7 @@ export function setupKazik(room) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (busy || rocket.active || cardBet) return;
+    if (busy || rocket.active || cardBet || durakLan()) return;
     busy = true;
     const amount = stake.valueAsNumber;
     render();
@@ -348,12 +367,13 @@ export function setupKazik(room) {
         await rocket.start(amount, crash);
         if (testMode) setDiagnostic('rocket', 'Падение в этом полёте: ' + formatMultiplier(crash));
       }
-      else if (game === 'durak') {
-        const id = 'durak:' + crypto.randomUUID();
-        await reserve(id, amount, undefined, amount * 2);
-        cardBet = { id, amount };
-        say('Выберите карту для хода или возьмите карты со стола.');
-        durak.begin(takePrepared('durak'));
+      else if (cardTables[game]) {
+        const id = 'cards:' + crypto.randomUUID();
+        const [table, maximum] = cardTables[game];
+        await reserve(id, amount, undefined, Math.ceil(amount * maximum));
+        cardBet = { id, amount, name: game };
+        say('');
+        table.begin(game === 'durak' ? takePrepared('durak') : undefined);
       }
       else await resolveGuess(amount, prediction());
     } catch (error) {
@@ -384,7 +404,7 @@ export function setupKazik(room) {
     byId('balance-label').textContent = managed ? 'Монеты комнаты' : 'Игровой баланс';
     byId('coin-balance').textContent = coins.format(availableBalance());
   }
-  room.onConnection(renderBalance);
+  room.onConnection(render);
   window.addEventListener('storage', renderBalance);
   window.addEventListener('parta-wallet', renderBalance);
   window.addEventListener('parta-test-options', () => {

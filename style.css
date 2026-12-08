@@ -304,3 +304,23 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 .wager-form input, .wager-form select { min-height: 39px; max-width: 100%; padding: 5px 8px; border: 1px solid #b7c8b9; border-radius: 8px; background: #fbfcf8; color: var(--ink); }
 .wager-form input { width: 120px; }
 .wager-status { color: var(--green); margin-block: 6px; font-size: .9rem; }
+.card-casino { display: grid; justify-items: center; gap: 12px; text-align: center; max-width: 100%; }
+.card-line, .sector-field { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.card-line .card-face { min-width: 39px; min-height: 53px; }
+.card-back { background: #d3b975; color: #233d32; }
+.card-casino .button.outline { color: #fff3d4; background: transparent; }
+.poker-card[aria-pressed=true] { outline: 2px solid #ecce80; outline-offset: 3px; }
+.card-casino ul { text-align: left; }
+.sector-field { max-width: 212px; }
+.sector-cell { min-width: 62px; font-size: 1.15rem; }
+.sector-cell.sector-open { background: #377050 !important; color: white; }
+.sector-cell.sector-stop { background: #a44a3b !important; color: white; }
+#snake-field { display: block; width: min(100%, 396px); height: auto; border-radius: 12px; }
+.snake-controls { margin-top: 12px; }
+#color-top, #color-hand { margin: 14px 0; justify-content: flex-start; }
+.color-game-card { display: inline-flex; align-items: center; border: 1px solid #97a89d; border-radius: 10px; padding: 8px 11px; min-height: 47px; font-weight: 720; }
+.color-game-card[data-color="0"] { background: #d3ead5; color: #29533b; }
+.color-game-card[data-color="1"] { background: #dbe8f6; color: #315377; }
+.color-game-card[data-color="2"] { background: #f6e2d1; color: #753b25; }
+.color-game-card[data-color="3"] { background: #ebdcf0; color: #633b70; }
+.color-game-card:disabled { opacity: .48; }

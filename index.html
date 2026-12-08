@@ -56,6 +56,8 @@
         <a class="game-card compact-card" href="#chess"><span class="game-glyph checkers-glyph" aria-hidden="true">♞</span><div class="card-info"><div><p class="mode">2 игрока</p><h3>Шахматы</h3></div></div></a>
         <a class="game-card compact-card" href="#domino"><span class="game-glyph fifteen-glyph" aria-hidden="true">⁝</span><div class="card-info"><div><p class="mode">2–4 игрока</p><h3>Домино</h3></div></div></a>
         <a class="game-card compact-card" href="#billiards"><span class="game-glyph blocks-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">Тренировка · 2 игрока</p><h3>Бильярд</h3></div></div></a>
+        <a class="game-card compact-card" href="#snake"><span class="game-glyph blocks-glyph" aria-hidden="true">●</span><div class="card-info"><div><p class="mode">Соло</p><h3>Змейка</h3></div></div></a>
+        <a class="game-card compact-card" href="#color-match"><span class="game-glyph cross-glyph" aria-hidden="true">◆</span><div class="card-info"><div><p class="mode">Соло</p><h3>Цветной ход</h3></div></div></a>
       </div>
     </section>
     <section id="mines" class="game-page" data-page hidden>
@@ -110,6 +112,7 @@
         <a id="room-kazik" href="#kazik" class="button outline" hidden>Перейти в Казик</a>
       </div>
       <div id="admin-room"></div>
+      <div id="transfer-room"></div>
       <div id="chat-room"></div>
       <div class="panel battle-panel" id="battle" hidden>
         <div class="game-toolbar">
@@ -139,6 +142,9 @@
         <button type="button" class="kazik-game" data-game="coin" aria-pressed="false"><span aria-hidden="true">◎</span> Монетка</button>
         <button type="button" class="kazik-game" data-game="durak" aria-pressed="false"><span aria-hidden="true">♠</span> Дурак</button>
         <button type="button" class="kazik-game" data-game="rocket" aria-pressed="false"><span aria-hidden="true">▲</span> Ракетка</button>
+        <button type="button" class="kazik-game" data-game="blackjack" aria-pressed="false">Блэкджек</button>
+        <button type="button" class="kazik-game" data-game="poker" aria-pressed="false">Покер</button>
+        <button type="button" class="kazik-game" data-game="sectors" aria-pressed="false">Шесть секторов</button>
       </div>
       <div class="kazik-table">
         <div class="kazik-stage">
@@ -155,6 +161,34 @@
             <button type="button" class="button gold durak-pass" hidden>Бито</button>
             <button type="button" class="button gold durak-take" hidden>Забрать карты</button>
             <button type="button" class="button gold durak-forfeit" hidden>Сдаться</button>
+          </div>
+          <div id="durak-network" class="durak-visual" hidden>
+            <p class="durak-info"></p>
+            <div class="durak-table" aria-label="Общий стол"></div>
+            <div class="durak-hand" aria-label="Твои карты"></div>
+            <div class="actions">
+              <button type="button" class="button gold durak-deal">Раздать карты</button>
+              <button type="button" class="button gold durak-pass" hidden>Бито</button>
+              <button type="button" class="button gold durak-take" hidden>Забрать карты</button>
+              <button type="button" class="button outline durak-forfeit" hidden>Сдаться</button>
+            </div>
+          </div>
+          <div id="blackjack-visual" class="card-casino" hidden>
+            <p class="card-game-status"></p><div class="house-hand card-line" aria-label="Карты дилера"></div>
+            <div class="player-hand card-line" aria-label="Твои карты"></div>
+            <div class="actions card-actions" hidden>
+              <button type="button" class="button gold card-hit">Ещё карту</button>
+              <button type="button" class="button outline card-stand">Остановиться</button>
+            </div>
+          </div>
+          <div id="poker-visual" class="card-casino" hidden>
+            <p class="card-game-status"></p><div class="player-hand card-line" aria-label="Покерная рука"></div>
+            <button type="button" class="button gold poker-draw" hidden>Обменять карты</button>
+            <details><summary>Комбинации и выплаты</summary><ul></ul></details>
+          </div>
+          <div id="sectors-visual" class="card-casino" hidden>
+            <p class="card-game-status"></p><div class="sector-field" aria-label="Шесть секторов"></div>
+            <button type="button" class="button gold sector-cash" hidden>Забрать</button>
           </div>
           <div id="rocket-visual" class="rocket-visual" hidden>
             <div class="flight-history"><span>Прошлые запуски</span><ol id="flight-history" aria-label="Высота прошлых запусков"></ol></div>
@@ -185,7 +219,9 @@
           <details id="slot-payouts"><summary>Выплаты за три символа</summary><ul id="payout-list"></ul></details>
         </div>
       </div>
+      <div id="durak-lan-wager"></div>
       <div id="admin-kazik"></div>
+      <div id="transfer-kazik"></div>
       <div id="chat-kazik"></div>
     </section>
     <section id="tetris" class="game-page" data-page hidden>
@@ -280,6 +316,34 @@
           <button type="button" class="button primary" id="billiards-hit">Ударить</button>
         </div>
         <p class="hint">Прицеливайтесь указателем или меняйте угол. Вдвоём забитый шар приносит очко и оставляет ход игроку. Побеждает набравший больше очков.</p>
+      </div>
+    </section>
+    <section id="snake" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Змейка</h1>
+      <div class="panel">
+        <div class="game-toolbar"><p id="snake-status" role="status"></p><div class="actions">
+          <button type="button" class="button primary" id="new-snake">Новая игра</button>
+          <button type="button" class="button outline" id="snake-pause" data-snake="pause">Пауза</button>
+        </div></div>
+        <canvas id="snake-field" tabindex="0" width="396" height="396" aria-label="Поле змейки"></canvas>
+        <div class="actions snake-controls">
+          <button type="button" class="button outline" data-snake="left" aria-label="Влево">←</button>
+          <button type="button" class="button outline" data-snake="up" aria-label="Вверх">↑</button>
+          <button type="button" class="button outline" data-snake="down" aria-label="Вниз">↓</button>
+          <button type="button" class="button outline" data-snake="right" aria-label="Вправо">→</button>
+        </div>
+      </div>
+    </section>
+    <section id="color-match" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a><h1>Цветной ход</h1>
+      <div class="panel">
+        <div class="game-toolbar"><p id="color-status" role="status"></p>
+          <button type="button" class="button primary" id="new-color-match">Новая игра</button>
+        </div>
+        <p class="hint">Совпадение числа или цвета даёт 1 очко, обоих — 2. «Перелив» сдвигает цвет к следующему. Побеждает первый, кто наберёт 12 очков.</p>
+        <div id="color-top" class="card-line" aria-label="Карта на столе"></div>
+        <div id="color-hand" class="card-line" aria-label="Твои карты"></div>
+        <button type="button" class="button outline" id="color-draw">Взять карту</button>
       </div>
     </section>
     <section id="profile" class="game-page" data-page hidden>
@@ -378,6 +442,17 @@
       </div>
       <p class="hint wager-funds"></p>
       <p class="wager-status" role="status"></p>
+    </details>
+  </template>
+  <template id="room-transfer-template">
+    <details class="panel game-wager" hidden>
+      <summary>Перевод монет участнику</summary>
+      <form class="wager-form">
+        <label class="wager-amount">Сумма<input name="amount" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
+        <button type="submit" class="button primary">Перевести</button>
+      </form>
+      <p class="hint wager-funds"></p><p class="wager-status" role="status"></p>
+      <button type="button" class="button outline transfer-retry" hidden>Повторить отправку</button>
     </details>
   </template>
   <template id="room-admin-template">

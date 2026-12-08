@@ -24,6 +24,8 @@ export function setupRoom() {
   let online = false;
   let busy = false;
   let peerWagers = false;
+  let peerTransfers = false;
+  let peerCards = false;
   let revealedFleet = null;
   let battleWager;
   let fleetRequested = false;
@@ -35,7 +37,7 @@ export function setupRoom() {
   const removalChecks = [];
 
   function connection() {
-    return { connected: online && channel?.readyState === 'open', id: room?.id, identity, starter: room?.starter, opponent: room?.opponent, wagers: peerWagers, managed: room?.managed === true, moderating: Boolean(removal) };
+    return { connected: online && channel?.readyState === 'open', id: room?.id, identity, starter: room?.starter, opponent: room?.opponent, wagers: peerWagers, transfers: peerTransfers, cards: peerCards, managed: room?.managed === true, moderating: Boolean(removal) };
   }
 
   function notifyConnection() {
@@ -64,6 +66,8 @@ export function setupRoom() {
     channel = undefined;
     auth = null;
     peerWagers = false;
+    peerTransfers = false;
+    peerCards = false;
     revealedFleet = null;
     fleetRequested = false;
     online = false;
@@ -148,7 +152,7 @@ export function setupRoom() {
   function sendHello() {
     send({
       type: 'hello', id: identity, starter: room.starter,
-      ready: room.game.ready, rematch: room.game.rematch, wagers: 1, management: room.managed === true ? 1 : undefined,
+      ready: room.game.ready, rematch: room.game.rematch, wagers: 1, transfers: 1, cards: 1, management: room.managed === true ? 1 : undefined,
     });
   }
 
@@ -306,6 +310,8 @@ export function setupRoom() {
     room.starter ||= message.starter || message.id;
     online = true;
     peerWagers = message.wagers === 1;
+    peerTransfers = message.transfers === 1;
+    peerCards = message.cards === 1;
     clearTimeout(timeout);
     timeout = undefined;
     if (message.round === room.game.round) {
