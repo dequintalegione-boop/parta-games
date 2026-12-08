@@ -123,7 +123,7 @@ export function receiveTransfer(id, amount, roomId) {
     const previous = wallet.transfers[id];
     if (previous) {
       if (previous.amount !== amount) throw new Error('Сумма перевода изменилась.');
-      return previous;
+      return { ...previous, duplicate: true };
     }
     const next = wallet.balance + amount;
     const applied = Number.isSafeInteger(next);

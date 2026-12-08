@@ -35,6 +35,7 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
     if (key !== next) {
       key = next;
       state = key ? read(key) : null;
+      if (state?.phase === 'offered' && !isHost(link)) panel.open = true;
       error = '';
     }
     return { link, round };
@@ -161,6 +162,7 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
     if (message.type === 'offer' && !isHost(link) && validStake(message.amount)) {
       if (!snapshot().started && (!state || (state.phase === 'declined' && state.id !== message.id))) {
         store({ phase: 'offered', id: message.id, amount: message.amount });
+        panel.open = true;
         refresh();
       } else if (state?.id === message.id) send();
     } else if (message.type === 'withdraw' && !isHost(link) && state?.id === message.id) {

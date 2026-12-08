@@ -21,6 +21,7 @@ export function cardFace(card) {
   if (!card) {
     face.classList.add('card-back');
     face.textContent = '◆';
+    face.setAttribute('role', 'img');
     face.setAttribute('aria-label', 'Закрытая карта');
   } else {
     face.classList.toggle('red', card.suit === '♥' || card.suit === '♦');

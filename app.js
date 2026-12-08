@@ -18,12 +18,18 @@ import { setupBilliards } from './billiards.js';
 const byId = (id) => document.getElementById(id);
 const pages = [...document.querySelectorAll('[data-page]')];
 
-function navigate() {
+function navigate(event) {
   const page = pages.find(({ id }) => id === location.hash.slice(1)) ?? pages[0];
   for (const section of pages) section.hidden = section !== page;
   for (const link of document.querySelectorAll('[data-nav]')) {
     if (link.dataset.nav === page.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
+  }
+  const heading = page.querySelector('h1');
+  document.title = page === pages[0] ? 'Парта — мини-игры' : heading.textContent.trim() + ' — Парта';
+  if (event) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   }
   window.scrollTo(0, 0);
 }

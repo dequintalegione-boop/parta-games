@@ -93,6 +93,7 @@ export function setupRoomTransfer(room) {
       const ledger = transferKey(source.id, source.opponent, message.id);
       const result = await receiveTransfer(ledger, message.amount, scope(source));
       if (link.id !== source.id) return;
+      if (!result.duplicate) panel.open = true;
       status.textContent = result.applied ? 'Получено ' + coins.format(message.amount) + ' монет.'
         : 'Перевод отклонён: сумма больше поддерживаемого диапазона.';
       room.send(TOPIC, { type: 'ack', id: message.id, ...result });

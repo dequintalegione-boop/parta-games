@@ -106,6 +106,7 @@ export function setupDomino() {
   function piece(tile, tag) {
     const item = document.createElement(tag);
     item.className = 'domino-piece';
+    if (tag === 'span') item.setAttribute('role', 'img');
     item.setAttribute('aria-label', label(tile));
     for (const value of tile) {
       const face = document.createElement('span');

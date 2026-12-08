@@ -66,7 +66,7 @@ export function setupCheckers(room) {
     if (!moves.length) moves = allMoves(false);
     if (!moves.length) {
       over = player === 'white' ? 'Победили чёрные.' : 'Победили белые.';
-      result = network() && (player === 'white') === link.isHost() ? 'loss' : 'win';
+      result = player === 'white' ? 'guest' : 'host';
       return;
     }
     const position = player + board.map((piece) => !piece ? '-' : piece.color === 'white'
@@ -108,9 +108,9 @@ export function setupCheckers(room) {
   function finish() {
     if (result && !ended) {
       ended = true;
-      const stake = network() ? link.settle(result) : wager.finish((target) =>
-        result === 'draw' ? 'draw' : player !== target ? 'win' : 'loss');
-      void recordGame({ game: 'checkers', result, id: network() ? link.roundId() : undefined, ...stake });
+      const localResult = result === 'draw' ? 'draw' : 'win';
+      const stake = wager.finish((target) => localResult === 'draw' ? 'draw' : player !== target ? 'win' : 'loss');
+      void recordGame({ game: 'checkers', result: localResult, ...stake });
     }
   }
 
@@ -149,13 +149,11 @@ export function setupCheckers(room) {
       }
       if (!valid) break;
     }
+    const outcome = valid && (result || true);
     if (validateOnly || !valid) {
       [board, player, chosen, chain, captured, moves, positions, over, quietKings, path, result, ended] = original;
-    } else {
-      ended = Boolean(history.length && original.at(-1));
-      finish();
     }
-    return valid;
+    return outcome;
   }
 
   function render() {

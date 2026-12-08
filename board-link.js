@@ -1,3 +1,4 @@
+import { recordGame } from './profile.js';
 import { setupNetworkWager } from './net-wager.js';
 import { read, save } from './storage.js';
 
@@ -15,6 +16,25 @@ export function setupBoardLink(room, game, { replay, update }) {
 
   function persist() { save(key(), match); }
   function render() { wager.render(); update(); }
+
+  function recordOutcome(outcome) {
+    if (typeof outcome !== 'string' || match.finished || !connection.id) return;
+    const side = connection.starter === connection.identity ? 'host' : 'guest';
+    const result = outcome === 'draw' ? 'draw' : outcome === side ? 'win' : 'loss';
+    const stake = wager.finish(result);
+    match.finished = true;
+    persist();
+    void recordGame({ game, result, id: key() + ':' + match.round, ...stake });
+  }
+
+  function apply(moves) {
+    const outcome = replay(moves, !enabled);
+    if (!outcome) return false;
+    match.moves = moves;
+    persist();
+    recordOutcome(outcome);
+    return true;
+  }
 
   function publish() {
     room.send(topic, { round: match.round, count: match.moves.length, tail: match.moves.slice(-8), again: match.again });
@@ -35,7 +55,9 @@ export function setupBoardLink(room, game, { replay, update }) {
       opponentAgain = false;
     }
     connection = next;
-    if (enabled) replay(match.moves);
+    if (enabled || (next.id && match.moves.length && !match.finished)) {
+      recordOutcome(replay(match.moves, !enabled));
+    }
     wager.sync();
     if (next.connected) publish();
     render();
@@ -54,9 +76,7 @@ export function setupBoardLink(room, game, { replay, update }) {
       const hostTurn = match.moves.length % 2 === 0;
       if (hostTurn === (connection.starter === connection.identity)) return;
       const moves = [...match.moves, incoming];
-      if (!wager.allow() || !replay(moves, !enabled)) return;
-      match.moves = moves;
-      persist();
+      if (match.finished || !wager.allow() || !apply(moves)) return;
     }
     if (match.again && opponentAgain) switchRound();
     render();
@@ -66,20 +86,17 @@ export function setupBoardLink(room, game, { replay, update }) {
     mode(value) {
       enabled = value;
       if (enabled) {
-        replay(match.moves);
+        recordOutcome(replay(match.moves));
         if (connection.connected) publish();
       }
       render();
     },
     myTurn() {
-      return Boolean(wager.allow() && connection.connected && (match.moves.length % 2 === 0) === (connection.starter === connection.identity));
+      return Boolean(!match.finished && wager.allow() && connection.connected && (match.moves.length % 2 === 0) === (connection.starter === connection.identity));
     },
     connected() { return Boolean(connection.connected); },
-    isHost() { return connection.starter === connection.identity; },
-    roundId() { return key() + ':' + match.round; },
     nextRequested() { return match.again; },
     mayRestart() { return !wager.blocking(); },
-    settle(result) { return wager.finish(result); },
     newGame() {
       if (!connection.connected || wager.blocking()) return;
       match.again = true;
@@ -91,9 +108,7 @@ export function setupBoardLink(room, game, { replay, update }) {
     turn(move) {
       if (!this.myTurn()) return false;
       const moves = [...match.moves, move];
-      if (!replay(moves)) return false;
-      match.moves = moves;
-      persist();
+      if (!apply(moves)) return false;
       publish();
       render();
       return true;

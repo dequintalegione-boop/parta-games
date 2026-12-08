@@ -63,16 +63,14 @@ export function setupChess(room) {
   function score() {
     if (!engine.isGameOver() || ended) return;
     ended = true;
-    const result = engine.isDraw() ? 'draw' : network() &&
-      (engine.turn() === 'w') === link.isHost() ? 'loss' : 'win';
-    const stake = network() ? link.settle(result) : wager.finish((target) =>
-      engine.isDraw() ? 'draw' : engine.turn() !== target ? 'win' : 'loss');
-    void recordGame({ game: 'chess', result, id: network() ? link.roundId() : undefined, ...stake });
+    const result = engine.isDraw() ? 'draw' : 'win';
+    const stake = wager.finish((target) => result === 'draw' ? 'draw' : engine.turn() !== target ? 'win' : 'loss');
+    void recordGame({ game: 'chess', result, ...stake });
   }
 
   function commit(move) {
     if (network()) {
-      if (link.turn(move)) score();
+      link.turn(move);
     } else {
       play(engine, move);
       selected = '';
@@ -84,13 +82,12 @@ export function setupChess(room) {
     const next = new Chess();
     try { for (const move of moves) play(next, move); } catch { return false; }
     if (!validateOnly) {
-      const oldLength = engine.history().length;
       engine = next;
       selected = '';
       if (!moves.length) ended = false;
-      else if (moves.length > oldLength) score();
     }
-    return true;
+    if (next.isCheckmate()) return next.turn() === 'b' ? 'host' : 'guest';
+    return next.isDraw() ? 'draw' : true;
   }
 
   function render() {

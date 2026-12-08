@@ -533,6 +533,7 @@ export function setupRoom() {
         cell.addEventListener('click', () => fire(index));
       }
       cell.className = 'cell';
+      if (!attack) cell.setAttribute('role', 'img');
       field.append(cell);
       return cell;
     });

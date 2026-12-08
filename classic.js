@@ -85,13 +85,12 @@ function setupTicTacToe(room) {
   function finish() {
     if (ended) return;
     const winner = win(board, '×') ? '×' : win(board, '○') ? '○' : '';
-    const result = winner ? (network() ? (winner === '×') === link.isHost() : mode.value !== 'bot' || winner === '×') ? 'win' : 'loss'
+    const result = winner ? (mode.value !== 'bot' || winner === '×' ? 'win' : 'loss')
       : board.every(Boolean) ? 'draw' : null;
     if (!result) return;
     ended = true;
-    const stake = network() ? link.settle(result) : wager.finish((target) =>
-      !winner ? 'draw' : winner === (target || '×') ? 'win' : 'loss');
-    void recordGame({ game: 'ttt', result, id: network() ? link.roundId() : undefined, ...stake });
+    const stake = wager.finish((target) => !winner ? 'draw' : winner === (target || '×') ? 'win' : 'loss');
+    void recordGame({ game: 'ttt', result, ...stake });
   }
 
   function replay(moves, validateOnly) {
@@ -105,9 +104,8 @@ function setupTicTacToe(room) {
       board = next;
       mark = moves.length % 2 ? '○' : '×';
       if (!moves.length) ended = false;
-      else finish();
     }
-    return true;
+    return win(next, '×') ? 'host' : win(next, '○') ? 'guest' : next.every(Boolean) ? 'draw' : true;
   }
 
   function render() {
