@@ -1,4 +1,4 @@
-import { difficulty, computerChallenge, pick } from './difficulty.js';
+import { difficulty, pick } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { setupBoardLink } from './board-link.js';
 import { testMode } from './test-state.js';
@@ -169,7 +169,6 @@ function setupFifteen() {
   const status = byId('fifteen-status');
   let tiles, empty, moves, reversePath;
   let solved = false;
-  let rival;
   const wager = setupLocalWager('fifteen', {
     start: reset, goal: 'Соберите поле за 120 ходов или быстрее, чтобы получить двойную ставку.',
   });
@@ -188,27 +187,12 @@ function setupFifteen() {
     return tiles.every((value, index) => value === (index + 1) % 16);
   }
 
-  function computerTurn() {
-    if (!rival || !rival.path.length) return;
-    const strength = level.level();
-    if (strength === 0 && rival.ticks++ % 2) return;
-    const advance = () => {
-      const index = rival.path.pop();
-      [rival.tiles[index], rival.tiles[rival.empty]] = [0, rival.tiles[index]];
-      rival.empty = index;
-      if (rival.tiles.every((value, cell) => value === (cell + 1) % 16)) rival.path.length = 0;
-    };
-    advance();
-    if (strength === 2 && rival.path.length && ++rival.ticks % 3 === 0) advance();
-  }
-
   function move(index) {
     if (solved || !adjacent(empty).includes(index)) return;
     if (reversePath.at(-1) === index) reversePath.pop();
     else reversePath.push(empty);
     swap(index);
     moves++;
-    computerTurn();
     solved = goal();
     const best = read('fifteen-best');
     if (solved) {
@@ -226,8 +210,6 @@ function setupFifteen() {
     }
     const best = read('fifteen-best');
     status.textContent = (solved ? 'Собрано! ' : '') + 'Ходы: ' + moves + (best ? ' · Рекорд: ' + best : '');
-    if (rival) status.textContent += ' · Компьютер: ' + (rival.path.length ?
-      rival.tiles.filter((value, index) => value === (index + 1) % 16).length + ' из 16 на месте' : 'собрал поле');
     cells.forEach((cell, index) => {
       cell.textContent = tiles[index] || '';
       cell.classList.toggle('empty', tiles[index] === 0);
@@ -249,14 +231,11 @@ function setupFifteen() {
     }
     solved = false;
     moves = 0;
-    rival = challenge.checked ? { tiles: [...tiles], empty, path: [...reversePath], ticks: 0 } : null;
     render();
   }
 
   const again = byId('new-fifteen');
   const level = difficulty('fifteen', again, { change: () => { wager.forfeit(); reset(); } });
-  const challenge = computerChallenge(level.select.parentElement);
-  challenge.addEventListener('change', () => { wager.forfeit(); reset(); });
   again.addEventListener('click', () => { wager.forfeit(); reset(); });
   reset();
 }

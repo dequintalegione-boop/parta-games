@@ -1,11 +1,11 @@
-import { difficulty, computerChallenge, scoreResult } from './difficulty.js';
+import { difficulty } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { recordGame } from './profile.js';
 import { read, save } from './storage.js';
 
 const STEP = 1 / 120;
 
-export function setupArcade(id, { create, step, paint, scoreLabel, goal, target, keys, touch, computer }) {
+export function setupArcade(id, { create, step, paint, scoreLabel, goal, target, keys, touch }) {
   const page = document.getElementById(id);
   const canvas = page.querySelector('canvas');
   const ctx = canvas.getContext('2d');
@@ -21,8 +21,6 @@ export function setupArcade(id, { create, step, paint, scoreLabel, goal, target,
     pressed: (action) => pressed.has(action),
   };
   const settings = difficulty(id, start);
-  const challenge = computerChallenge(settings.select.parentElement);
-  let rival;
   let strength = settings.level();
   let best = read(id + '-best') ?? 0;
   let game = create(strength);
@@ -40,13 +38,11 @@ export function setupArcade(id, { create, step, paint, scoreLabel, goal, target,
   function draw() {
     paint(ctx, game);
     const line = scoreLabel + ': ' + game.score + ' · Рекорд: ' + Math.max(best, game.score) + (game.level ? ' · Уровень ' + game.level : '');
-    const combined = line + (rival ? ' · Компьютер: ' + rival.game.score : '');
-    if (score.textContent !== combined) score.textContent = combined;
+    if (score.textContent !== line) score.textContent = line;
   }
 
   function showState() {
-    status.textContent = stateText[state] + (state === 'over' && rival ?
-      ' ' + scoreResult(game.score, rival.game.score) : '');
+    status.textContent = stateText[state];
     start.textContent = state === 'idle' ? 'Начать' : 'Новая игра';
     pause.disabled = state !== 'running' && state !== 'paused';
     pause.textContent = state === 'paused' ? 'Продолжить' : 'Пауза';
@@ -66,7 +62,6 @@ export function setupArcade(id, { create, step, paint, scoreLabel, goal, target,
     pressed.clear();
     strength = settings.level();
     game = create(strength);
-    rival = challenge.checked ? { game: structuredClone(game), alive: true } : null;
     canvas.focus({ preventScroll: true });
     draw();
     resume();
@@ -92,13 +87,6 @@ export function setupArcade(id, { create, step, paint, scoreLabel, goal, target,
     while (accumulator >= STEP) {
       accumulator -= STEP;
       const alive = step(game, input, STEP);
-      if (rival?.alive) {
-        const action = computer(rival.game, strength);
-        rival.alive = step(rival.game, {
-          has: (name) => action === name,
-          pressed: (name) => action === name,
-        }, STEP);
-      }
       pressed.clear();
       if (!alive) {
         finish();

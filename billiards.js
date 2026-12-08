@@ -28,6 +28,7 @@ export function setupBilliards() {
   let botTimer;
   const powerLabel = byId('billiards-power-value');
   let locked = false;
+  let pull;
   let aimFrame = 0;
   let balls, cue, player, scores, running, potted, scratch, end, frame, lastTime, remainder, shots;
   const wager = setupLocalWager('billiards', {
@@ -46,6 +47,7 @@ export function setupBilliards() {
     cancelAnimationFrame(aimFrame);
     aimFrame = 0;
     locked = false;
+    pull = undefined;
     cue = ball(width * .24, height / 2, '#fff3d4', 0);
     balls = [cue, ...COLORS.map((color, index) => {
       const positions = [[0, 0], [1, -.5], [1, .5], [2, -1], [2, 0], [2, 1], [3, -.5]];
@@ -226,6 +228,31 @@ export function setupBilliards() {
         }
       }
       ctx.setLineDash([]);
+      if (locked) {
+        ctx.save();
+        ctx.translate(cue.x, cue.y);
+        ctx.rotate(direction());
+        const tip = -RADIUS - 3 - Number(power.value) * .54;
+        ctx.strokeStyle = '#59412d';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tip - 108, 0);
+        ctx.lineTo(tip, 0);
+        ctx.stroke();
+        const grain = ctx.createLinearGradient(tip - 108, 0, tip, 0);
+        grain.addColorStop(0, '#9d6242');
+        grain.addColorStop(.64, '#efd3a1');
+        grain.addColorStop(.93, '#ecd8b0');
+        grain.addColorStop(1, '#82c6c8');
+        ctx.strokeStyle = grain;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(tip - 108, 0);
+        ctx.lineTo(tip, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.strokeStyle = '#fff3d4';
       ctx.lineWidth = 1.5;
       for (const point of impacts) {
@@ -263,10 +290,14 @@ export function setupBilliards() {
       .map(({ number, x, y }) => (number || 'биток') + ' (' + Math.round(x) + ', ' + Math.round(y) + ')').join(' · '));
   }
 
-  function aim(event) {
+  function point(event) {
     const bounds = canvas.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) * width / bounds.width;
-    const y = (event.clientY - bounds.top) * height / bounds.height;
+    return { x: (event.clientX - bounds.left) * width / bounds.width,
+      y: (event.clientY - bounds.top) * height / bounds.height };
+  }
+
+  function aim(event) {
+    const { x, y } = point(event);
     if (Math.hypot(x - cue.x, y - cue.y) < 3) return;
     angle.value = Math.round((Math.atan2(y - cue.y, x - cue.x) * 180 / Math.PI + 360) % 360) % 360;
   }
@@ -275,19 +306,52 @@ export function setupBilliards() {
     if (!aimFrame) aimFrame = requestAnimationFrame(() => { aimFrame = 0; paint(); });
   }
 
+  function updatePull(event) {
+    const { x, y } = point(event);
+    const distance = (pull.x - x) * Math.cos(direction()) + (pull.y - y) * Math.sin(direction());
+    if (Math.hypot(pull.x - x, pull.y - y) >= 5) pull.moved = true;
+    if (!pull.moved) return;
+    power.value = Math.max(Number(power.min), Math.min(Number(power.max), Math.round(distance * 1.15)));
+    powerLabel.value = power.value + '%';
+    schedulePaint();
+  }
+
   canvas.addEventListener('pointermove', (event) => {
-    if (!running && !end && !botTurn() && !locked && event.pointerType === 'mouse') {
+    if (pull?.id === event.pointerId) updatePull(event);
+    else if (!running && !end && !botTurn() && !locked && event.pointerType === 'mouse') {
       aim(event);
       schedulePaint();
     }
   });
   canvas.addEventListener('pointerdown', (event) => {
-    if (running || end || botTurn() || event.button !== 0) return;
+    if (running || end || botTurn() || pull || event.button !== 0) return;
     canvas.focus({ preventScroll: true });
-    if (!locked) aim(event);
-    locked = !locked;
-    render();
+    if (!locked) {
+      aim(event);
+      locked = true;
+      render();
+    } else {
+      pull = { ...point(event), id: event.pointerId, moved: false,
+        value: power.value };
+      canvas.setPointerCapture(event.pointerId);
+    }
   });
+  canvas.addEventListener('pointerup', (event) => {
+    if (pull?.id !== event.pointerId) return;
+    updatePull(event);
+    const moved = pull.moved;
+    pull = undefined;
+    if (moved) shoot();
+    else { locked = false; render(); }
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, (event) => {
+      if (pull?.id !== event.pointerId) return;
+      power.value = pull.value;
+      pull = undefined;
+      render();
+    });
+  }
   canvas.addEventListener('wheel', (event) => {
     if (running || end || botTurn() || event.deltaY === 0) return;
     event.preventDefault();
@@ -308,6 +372,7 @@ export function setupBilliards() {
   byId('new-billiards').addEventListener('click', () => { wager.forfeit(); reset(); });
   function shoot() {
     if (running || end) return;
+    pull = undefined;
     hitVelocity(cue);
     running = true;
     shots++;

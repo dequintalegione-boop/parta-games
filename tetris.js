@@ -1,4 +1,4 @@
-import { difficulty, computerChallenge, pick, scoreResult } from './difficulty.js';
+import { difficulty } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
 import { testMode } from './test-state.js';
 import { setDiagnostic } from './diagnostics.js';
@@ -29,8 +29,7 @@ export function setupTetris() {
   const pause = document.querySelector('[data-tetris=pause]');
   const blank = () => Array(WIDTH).fill(0);
   const level = difficulty('tetris', start);
-  const challenge = computerChallenge(level.select.parentElement);
-  let board, bag, piece, points, lines, rival, strength;
+  let board, bag, piece, points, lines, strength;
   let timer;
   let state = 'idle';
   let best = read('tetris-best') ?? 0;
@@ -52,15 +51,15 @@ export function setupTetris() {
     }
   }
 
-  function valid(shape, x, y, field = board) {
+  function valid(shape, x, y) {
     return shape.every((row, dy) => row.every((cell, dx) => !cell ||
-      (x + dx >= 0 && x + dx < WIDTH && y + dy < HEIGHT && (y + dy < 0 || !field[y + dy][x + dx]))));
+      (x + dx >= 0 && x + dx < WIDTH && y + dy < HEIGHT && (y + dy < 0 || !board[y + dy][x + dx]))));
   }
 
   function spawn() {
     if (!bag.length) refill();
     const shape = PIECES[bag.pop()];
-    piece = { shape, original: shape, x: Math.floor((WIDTH - shape[0].length) / 2), y: 0 };
+    piece = { shape, x: Math.floor((WIDTH - shape[0].length) / 2), y: 0 };
     if (!valid(shape, piece.x, piece.y)) {
       state = 'over';
       void recordGame({ game: 'tetris', result: 'end', detail: points, ...wager.finish(lines >= 5 ? 'win' : 'loss') });
@@ -88,43 +87,7 @@ export function setupTetris() {
     }
   }
 
-  function computerTurn() {
-    if (!rival?.alive) return;
-    let shape = piece.original;
-    const placements = [];
-    for (let rotation = 0; rotation < 4; rotation++, shape = turned(shape)) {
-      for (let x = 0; x <= WIDTH - shape[0].length; x++) {
-        if (!valid(shape, x, 0, rival.board)) continue;
-        let y = 0;
-        while (valid(shape, x, y + 1, rival.board)) y++;
-        const field = rival.board.map((row) => [...row]);
-        shape.forEach((row, dy) => row.forEach((cell, dx) => { if (cell) field[y + dy][x + dx] = cell; }));
-        const remaining = field.filter((row) => row.some((cell) => !cell));
-        const cleared = HEIGHT - remaining.length;
-        while (remaining.length < HEIGHT) remaining.unshift(blank());
-        let holes = 0;
-        const heights = blank().map((_, column) => {
-          const top = remaining.findIndex((row) => row[column]);
-          if (top < 0) return 0;
-          for (let row = top + 1; row < HEIGHT; row++) if (!remaining[row][column]) holes++;
-          return HEIGHT - top;
-        });
-        const height = heights.reduce((sum, value) => sum + value, 0);
-        const roughness = heights.slice(1).reduce((sum, value, index) => sum + Math.abs(value - heights[index]), 0);
-        const quality = cleared * 20 - height * .8 - holes * (strength === 2 ? 10 : 4) - roughness;
-        placements.push({ field: remaining, cleared, quality, y });
-      }
-    }
-    if (!placements.length) { rival.alive = false; return; }
-    const best = Math.max(...placements.map(({ quality }) => quality));
-    const choice = pick(strength ? placements.filter(({ quality }) => quality >= best - (strength === 2 ? 0 : 6)) : placements);
-    rival.board = choice.field;
-    rival.points += choice.y * 2 + [0, 100, 300, 500, 800][choice.cleared] * (1 + Math.floor(rival.lines / 10));
-    rival.lines += choice.cleared;
-  }
-
   function lock() {
-    computerTurn();
     piece.shape.forEach((row, dy) => row.forEach((cell, dx) => {
       if (cell) board[piece.y + dy][piece.x + dx] = cell;
     }));
@@ -178,8 +141,7 @@ export function setupTetris() {
       setDiagnostic('tetris', queued ? 'Очередь фигур: ' + queued : 'Новый набор фигур появится при следующем ходе.');
     }
     const label = { idle: 'Начните игру. ', paused: 'Пауза. ', over: 'Игра окончена. ' }[state] ?? '';
-    let description = label + 'Очки: ' + points + ' · Линии: ' + lines + ' · Рекорд: ' + best + (rival ? ' · Компьютер: ' + rival.points + (rival.alive ? '' : ' (финиш)') : '');
-    if (rival && state === 'over') description += ' · ' + scoreResult(points, rival.points);
+    const description = label + 'Очки: ' + points + ' · Линии: ' + lines + ' · Рекорд: ' + best;
     if (status.textContent !== description) status.textContent = description;
     pause.disabled = state !== 'running' && state !== 'paused';
     pause.textContent = state === 'paused' ? 'Продолжить' : 'Пауза';
@@ -209,7 +171,6 @@ export function setupTetris() {
   function reset() {
     board = Array.from({ length: HEIGHT }, blank);
     strength = level.level();
-    rival = challenge.checked ? { board: board.map((row) => [...row]), points: 0, lines: 0, alive: true } : null;
     bag = [];
     points = 0;
     lines = 0;

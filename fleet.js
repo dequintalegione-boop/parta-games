@@ -1,12 +1,13 @@
 export const SIDE = 8;
 export const CELLS = SIDE * SIDE;
 export const LENGTHS = [4, 3, 2, 1];
-export const FLEET_SIZE = LENGTHS.reduce((total, length) => total + length, 0);
+export const MAX_FLEET_SIZE = 25;
 
-export function randomShips() {
+export function randomShips(lengths = LENGTHS) {
   const ships = [];
   const occupied = new Set();
-  for (const length of LENGTHS) {
+  const ordered = [...lengths].sort((a, b) => b - a);
+  for (const length of ordered) {
     const placements = [];
     for (let row = 0; row < SIDE; row++) {
       for (let column = 0; column < SIDE; column++) {
@@ -17,6 +18,9 @@ export function randomShips() {
           if (cells.every((cell) => !occupied.has(cell))) placements.push(cells);
         }
       }
+    }
+    if (!placements.length) {
+      return ordered.map((shipLength, row) => Array.from({ length: shipLength }, (_, column) => row * SIDE + column));
     }
     const placement = placements[Math.floor(Math.random() * placements.length)];
     ships.push(placement);
@@ -29,9 +33,10 @@ export function randomFleet() {
   return randomShips().flat();
 }
 
-export function newRound(round = 1) {
+export function newRound(round = 1, lengths = LENGTHS) {
+  const ships = randomShips(lengths);
   return {
-    round, fleet: randomFleet(), ready: false, otherReady: false,
+    round, ships, fleet: ships.flat(), ready: false, otherReady: false,
     incoming: [], outgoing: [], pending: null, winner: '', rematch: false, otherRematch: false,
   };
 }

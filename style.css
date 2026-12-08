@@ -169,14 +169,6 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 @keyframes reel { from { transform: translateY(-45%); opacity: .6; } to { transform: translateY(45%); opacity: .85; } }
 .slot-machine.win { box-shadow: 0 0 24px #f5cd7a99; }
 .slot-reel small { font-size: .65rem; font-weight: 700; align-self: start; text-align: center; }
-.roulette-wheel { width: min(48vw, 240px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 7px solid #ceab67; background: repeating-conic-gradient(#984445 0 10deg, #26352f 10deg 20deg); box-shadow: 0 7px 25px #0e2018ab; }
-.roulette-wheel.rolling { animation: roll .7s ease-out; }
-@keyframes roll { to { transform: rotate(360deg); } }
-.roulette-wheel span { width: 55%; aspect-ratio: 1; display: grid; place-items: center; color: #fff; background: #355844; border-radius: 50%; border: 3px solid #e1be73; font-weight: 800; font-size: clamp(1.7rem, 4vw, 3.1rem); }
-.roulette-wheel span[data-color=red] { background: #983d44; }
-.roulette-wheel span[data-color=black] { background: #202b27; }
-.dice-visual, .coin-visual { display: grid; place-items: center; font-size: 4.5rem; width: 122px; aspect-ratio: 1; border-radius: 20px; background: #fff1cd; color: #364d3c; box-shadow: 0 14px 25px #0e2018a8; }
-.coin-visual { border-radius: 50%; background: #ebc575; border: 5px double #6f562f; font-size: 2.45rem; }
 .ttt-field, .fifteen-field { max-width: 310px; }
 .ttt-field { grid-template-columns: repeat(3, 1fr); }
 .fifteen-field { grid-template-columns: repeat(4, 1fr); }
@@ -422,3 +414,54 @@ button.domino-piece { touch-action: none; cursor: grab; }
 .nearby-rooms li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; }
 .nearby-rooms strong { overflow-wrap: anywhere; }
 .published-code { margin-top: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+#mine-field { grid-template-columns: repeat(var(--mine-size, 9), minmax(0, 1fr)); width: min(100%, calc(var(--mine-size, 9) * 44px)); max-width: 100%; }
+:is(#mine-field, #snake-field, #tetris-field, #ttt-field, #fifteen-field, #checkers-field, #cloud-tower canvas, #billiards-field) { margin-inline: auto; }
+:is(#snake, #tetris, #cloud-tower, #moon-flight) :is(.snake-controls, .tetris-controls, .arcade-input) { justify-content: center; }
+#moon-flight canvas { width: 100%; max-height: 76dvh; object-fit: fill; }
+#moon-flight .arcade-panel { padding-inline: clamp(8px, 2vw, 22px); }
+#mine-count { inline-size: 4.5rem; }
+:is(#mine-size,#mine-count,#snake-edges) { font: inherit; color: var(--ink); background: var(--field-bg); border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; }
+
+.fleet-editor { margin-bottom: 8px; }
+.fleet-editor form { margin-bottom: 7px; }
+.fleet-editor input { border: 1px solid var(--line); background: var(--field-bg); color: var(--ink); padding: 5px 7px; border-radius: 6px; max-width: 100%; }
+.fleet-pieces .button { padding: 4px 8px; min-height: 34px; }
+.fleet-placement { touch-action: none; }
+.fleet-placement .ship { cursor: grab; }
+.fleet .fleet-selected { box-shadow: inset 0 0 0 2px #19554c; }
+.fleet .fleet-preview { background: #e6bb68; }
+@media (max-width: 560px) { .battle-panel .fleets { grid-template-columns: minmax(0, 1fr); } }
+
+#moon-flight .arcade-panel {
+  width: min(calc(100vw - 28px), 1540px); position: relative; left: 50%; transform: translateX(-50%);
+}
+#moon-flight canvas { max-height: none; }
+#billiards-field { touch-action: none; }
+#tetris .tetris-panel { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+#tetris .tetris-buttons { display: flex; flex-wrap: wrap; justify-content: center; }
+#tetris-status { text-align: center; }
+
+.kazik-game { display: inline-flex; gap: 7px; align-items: center; }
+.kazik-game svg { inline-size: 19px; block-size: 19px; flex: none; }
+.roulette-wheel { position: relative; display: grid; place-items: center; width: min(100%, 390px); aspect-ratio: 1; }
+.roulette-wheel canvas { display: block; width: 100%; height: auto; }
+#roulette-number { position: absolute; width: 43%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1px solid #d5bd79; color: #fff3d4; background: #294d3a; font-size: clamp(1.7rem, 5vw, 3.2rem); font-weight: 850; }
+#roulette-number[data-color=red] { background: #893c48; }
+#roulette-number[data-color=black] { background: #263832; }
+.dice-visual { display: grid; place-items: center; grid-template: repeat(3, 1fr)/repeat(3, 1fr); gap: 7px; padding: 22px; width: min(142px, 40vw); aspect-ratio: 1; border-radius: 24px; background: linear-gradient(145deg,#fff1ce,#d9bc82); box-shadow: inset 0 2px 2px #fffbee, inset -5px -5px 8px #9f7d4759, 0 17px 26px #0b1c15a8; }
+.dice-visual i { width: 66%; aspect-ratio: 1; border-radius: 50%; background: #2f5147; box-shadow: inset 0 2px 2px #12291e; }
+.coin-visual { display: grid; perspective: 630px; width: min(146px, 43vw); aspect-ratio: 1; }
+.coin-disk { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.coin-disk span { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; border: 7px double #946a39; border-radius: 50%; background: linear-gradient(145deg,#fae4a0,#d6a64f); color: #584224; font-size: .73rem; font-weight: 800; box-shadow: 0 12px 23px #0b1c15a8; backface-visibility: hidden; }
+.coin-disk span + span { transform: rotateY(180deg); }
+.coin-disk strong { font-size: 2.75rem; line-height: 1; }
+.sector-field { display: grid; grid-template-columns: repeat(var(--sectors-columns,3), minmax(0,1fr)); width: min(100%, 375px); max-width: none; }
+.sector-cell { min-width: 0; min-height: 36px; padding: 3px 4px; color: #faeed0; }
+.plinko-visual { width: min(100%, 720px); text-align: center; }
+.plinko-visual canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.plinko-summary { margin-top: 12px; }
+#plinko-total { align-self: end; }
+.mine-field-wrap { overflow: auto; padding: 5px; }
+#mine-field { min-width: calc(var(--mine-size, 9) * 19px); }
+#tank-partner-controls { padding-top: 8px; border-top: 1px solid var(--line); }

@@ -1,6 +1,6 @@
 import { setupArcade } from './arcade.js';
 
-const WIDTH = 420;
+const WIDTH = 800;
 const HEIGHT = 460;
 const LEFT = 97;
 const RADIUS = 13;
@@ -20,8 +20,8 @@ function makeGate(x, index, strength) {
 
 function create(strength = 1) {
   return {
-    y: HEIGHT / 2, velocity: -172, time: 0, index: 3, score: 0, passed: 0, level: 1, strength,
-    gates: [makeGate(FIRST_GATE, 0, strength), makeGate(FIRST_GATE + 210, 1, strength), makeGate(FIRST_GATE + 420, 2, strength)],
+    y: HEIGHT / 2, velocity: -172, time: 0, index: 5, score: 0, passed: 0, level: 1, strength,
+    gates: Array.from({ length: 5 }, (_, index) => makeGate(FIRST_GATE + index * 210, index, strength)),
   };
 }
 
@@ -60,7 +60,7 @@ function paint(ctx, game) {
   sky.addColorStop(1, haze);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 76; i++) {
     const x = ((i * 73 + 29 - game.time * 17) % WIDTH + WIDTH) % WIDTH;
     const y = 16 + (i * 59) % 420;
     ctx.fillStyle = i % 4 === 0 ? '#eec98d' : '#9db7c7';
@@ -117,18 +117,9 @@ function paint(ctx, game) {
   ctx.restore();
 }
 
-function computer(game, strength) {
-  const gate = game.gates.find((item) => item.x + GATE_WIDTH > LEFT - RADIUS);
-  if (!gate || game.velocity < [70, 8, -24][strength]) return '';
-  const ahead = Math.max(0, gate.x - LEFT);
-  const target = ahead > 145 ? HEIGHT / 2 : gapCenter(gate, game.time + ahead / 140);
-  const drift = [31, 16, 5][strength] * Math.sin(game.time * 2.8);
-  return game.y > target + 40 + drift ? 'lift' : '';
-}
-
 export function setupMoonFlight() {
   setupArcade('moon-flight', {
-    create, step, paint, computer, scoreLabel: 'Очки', target: 8,
+    create, step, paint, scoreLabel: 'Очки', target: 8,
     goal: 'Наберите 8 очков за полёт, чтобы получить двойную ставку.',
     keys: { ' ': 'lift', ArrowUp: 'lift' },
     touch: () => 'lift',

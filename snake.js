@@ -1,4 +1,4 @@
-import { difficulty, computerChallenge, pick, scoreResult } from './difficulty.js';
+import { difficulty } from './difficulty.js';
 import { randomInt } from './chance.js';
 import { setupLocalWager } from './local-wager.js';
 import { recordGame } from './profile.js';
@@ -17,8 +17,8 @@ export function setupSnake() {
   const start = document.getElementById('new-snake');
   const pause = document.getElementById('snake-pause');
   const level = difficulty('snake', start);
-  const challenge = computerChallenge(level.select.parentElement);
-  let body, food, direction, next, timer, mode, score, rival, strength;
+  const edges = document.getElementById('snake-edges');
+  let body, food, direction, next, timer, mode, score, strength, wrap;
   let best = read('snake-best') ?? 0;
   const wager = setupLocalWager('snake', { start: begin, goal: 'Соберите хотя бы 10 ягод за игру, чтобы получить двойную ставку.' });
 
@@ -65,7 +65,8 @@ export function setupSnake() {
       ctx.beginPath();
       for (const [index, cell] of body.entries()) {
         const [x, y] = position(cell);
-        if (!index) ctx.moveTo(x, y + offset);
+        const [previousX, previousY] = index ? position(body[index - 1]) : [x, y];
+        if (!index || Math.abs(previousX - x) + Math.abs(previousY - y) > CELL) ctx.moveTo(x, y + offset);
         else ctx.lineTo(x, y + offset);
       }
       ctx.stroke();
@@ -98,8 +99,6 @@ export function setupSnake() {
     ctx.restore();
     const status = mode === 'paused' ? 'Пауза · ' : mode === 'over' ? 'Игра окончена · ' : '';
     message.textContent = status + 'Ягоды: ' + score + ' · Рекорд: ' + best;
-    if (rival) message.textContent += ' · Компьютер: ' + rival.score + (rival.alive ? '' : ' (финиш)');
-    if (rival && mode === 'over') message.textContent += ' · ' + scoreResult(score, rival.score);
     pause.disabled = mode !== 'running' && mode !== 'paused';
     pause.textContent = mode === 'paused' ? 'Продолжить' : 'Пауза';
   }
@@ -112,7 +111,7 @@ export function setupSnake() {
     score = 0;
     food = placeFood();
     strength = level.level();
-    rival = challenge.checked ? { body: [...body], food, direction, score: 0, alive: true } : null;
+    wrap = edges.value === 'wrap';
   }
 
   function finish() {
@@ -122,46 +121,25 @@ export function setupSnake() {
     show();
   }
 
-  function blocked(snake, move, berry) {
-    const head = snake[0];
-    const target = head + move;
-    return target < 0 || target >= SIDE * SIDE ||
-      (Math.abs(move) === 1 && Math.floor(head / SIDE) !== Math.floor(target / SIDE)) ||
-      (target === berry ? snake : snake.slice(0, -1)).includes(target);
+  function targetCell(head, move) {
+    if (!wrap) return head + move;
+    if (Math.abs(move) === SIDE) return (head + move + SIDE * SIDE) % (SIDE * SIDE);
+    return head - head % SIDE + (head % SIDE + move + SIDE) % SIDE;
   }
 
-  function computerTick() {
-    if (!rival?.alive) return;
-    const { body, food, direction } = rival;
-    const options = Object.values(MOVES).filter((move) => move !== -direction && !blocked(body, move, food));
-    if (!options.length) { rival.alive = false; return; }
-    const metric = (move) => {
-      const position = body[0] + move;
-      const distance = Math.abs(position % SIDE - food % SIDE) +
-        Math.abs(Math.floor(position / SIDE) - Math.floor(food / SIDE));
-      if (strength < 2) return distance;
-      const projected = [position, ...body.slice(0, position === food ? undefined : -1)];
-      const room = Object.values(MOVES).filter((next) => !blocked(projected, next, food)).length;
-      return distance + (room < 2 ? 10 : 0);
-    };
-    const best = Math.min(...options.map(metric));
-    const move = pick(strength ? options.filter((option) => metric(option) === best) : options);
-    const target = body[0] + move;
-    rival.direction = move;
-    body.unshift(target);
-    if (target === food) {
-      rival.score++;
-      rival.food = placeFood(body);
-      if (rival.food < 0) rival.alive = false;
-    } else body.pop();
+  function blocked(snake, move, berry) {
+    const head = snake[0];
+    const target = targetCell(head, move);
+    return target < 0 || target >= SIDE * SIDE ||
+      (!wrap && Math.abs(move) === 1 && Math.floor(head / SIDE) !== Math.floor(target / SIDE)) ||
+      (target === berry ? snake : snake.slice(0, -1)).includes(target);
   }
 
   function tick() {
     direction = next;
     const head = body[0];
-    const target = head + direction;
+    const target = targetCell(head, direction);
     const eating = target === food;
-    computerTick();
     if (blocked(body, direction, food)) {
       finish();
       return;
@@ -220,7 +198,7 @@ export function setupSnake() {
   }
   window.addEventListener('keydown', (event) => {
     if (location.hash !== '#snake' || event.target.closest('input, select, textarea')) return;
-    const command = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', p: 'pause', з: 'pause' }[event.key];
+    const command = { KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right' }[event.code] ?? { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', p: 'pause', з: 'pause' }[event.key];
     if (command) { event.preventDefault(); action(command); }
   });
   window.addEventListener('hashchange', () => {

@@ -23,7 +23,17 @@ function extend(game) {
   const heading = next.x < 130 || (next.x < 290 && (index % 6 === 1 || index % 6 === 2 || index % 6 === 4)) ? 1 : -1;
   const offset = heading * (54 + Math.random() * 66);
   const x = Math.max(64, Math.min(WIDTH - 64, next.x + offset));
-  game.platforms.push(platform(x, next.y - [65, 78, 89][game.strength] - Math.random() * 19, index, game.strength));
+  const height = next.y - [65, 78, 89][game.strength] - Math.random() * 19;
+  if (index % 3 !== 1) {
+    const secondary = platform(x < WIDTH / 2 ? Math.min(WIDTH - 55, x + 150) : Math.max(55, x - 150),
+      height + (index % 4) * 9 + 12, index, game.strength);
+    secondary.width = 52 + (index % 4) * 8;
+    secondary.breeze = index % 2 === 0;
+    secondary.spring = index % 7 === 0;
+    secondary.fragile = !secondary.spring && index % 5 === 0;
+    game.platforms.push(secondary);
+  }
+  game.platforms.push(platform(x, height, index, game.strength));
 }
 
 function create(strength = 1) {
@@ -135,19 +145,9 @@ function paint(ctx, game) {
   ctx.fillRect(game.x + 3, y + 9, 5, 5);
 }
 
-function computer(game, strength) {
-  const last = game.landed ?? 0;
-  const platform = game.platforms.find((item) => item.index === last + 1 && !item.brokenAt) ??
-    game.platforms.find((item) => item.index === last && !item.brokenAt);
-  if (!platform) return '';
-  const offset = platformX(platform, game.time + .12) - game.x + [40, 19, 5][strength] * Math.sin(game.time * 3);
-  const tolerance = [24, 15, 7][strength];
-  return offset < -tolerance ? 'left' : offset > tolerance ? 'right' : '';
-}
-
 export function setupCloudTower() {
   setupArcade('cloud-tower', {
-    create, step, paint, computer, scoreLabel: 'Высота, м', target: 40,
+    create, step, paint, scoreLabel: 'Высота, м', target: 40,
     goal: 'Поднимитесь на 40 метров, чтобы получить двойную ставку.',
     keys: { ArrowLeft: 'left', ArrowRight: 'right', a: 'left', d: 'right', ф: 'left', в: 'right' },
     touch: (ratio) => ratio < .5 ? 'left' : 'right',

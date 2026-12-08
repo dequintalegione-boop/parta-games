@@ -1,3 +1,4 @@
+import { setupFleetEditor } from './fleet-editor.js';
 import { CELLS, SIDE, LENGTHS, randomShips } from './fleet.js';
 import { difficulty, pick } from './difficulty.js';
 import { setupLocalWager } from './local-wager.js';
@@ -6,9 +7,9 @@ import { recordGame } from './profile.js';
 const squares = Array.from({ length: CELLS }, (_, index) => index);
 const neighbors = (cell) => [cell - SIDE, cell + SIDE, cell % SIDE ? cell - 1 : -1,
   cell % SIDE < SIDE - 1 ? cell + 1 : -1].filter((index) => index >= 0 && index < CELLS);
-const buildFleet = () => ({ ships: randomShips(), shots: new Map() });
+const buildFleet = (lengths = LENGTHS) => ({ ships: randomShips(lengths), shots: new Map() });
 
-function chooseShot(shots, sunk, level) {
+function chooseShot(shots, lengths, sunk, level) {
   const open = squares.filter((index) => !shots.has(index));
   if (!level) return pick(open);
   const hits = [...shots.keys()].filter((index) => shots.get(index) === 'hit');
@@ -16,7 +17,9 @@ function chooseShot(shots, sunk, level) {
   if (level === 1) return pick(adjacent.length ? adjacent : open);
 
   const density = Array(CELLS).fill(0);
-  for (const length of LENGTHS.filter((length) => !sunk.includes(length))) {
+  const remaining = [...lengths];
+  for (const length of sunk) remaining.splice(remaining.indexOf(length), 1);
+  for (const length of remaining) {
     for (const first of squares) {
       for (const stride of length === 1 ? [1] : [1, SIDE]) {
         if ((stride === 1 ? first % SIDE : Math.floor(first / SIDE)) + length > SIDE) continue;
@@ -40,7 +43,7 @@ export function setupSeaBot() {
   const status = get('status');
   let own, enemy, phase, timer, level;
   const settings = difficulty('sea-bot', shuffle);
-  const wager = setupLocalWager('sea-bot', { start: () => begin(true),
+  const wager = setupLocalWager('sea-bot', { start: () => begin(),
     goal: 'Потопите флот компьютера, чтобы получить двойную ставку.' });
 
   function makeField(name) {
@@ -56,6 +59,9 @@ export function setupSeaBot() {
 
   const friendly = makeField('own');
   const hostile = makeField('enemy');
+  const lengths = () => own?.ships.map((ship) => ship.length) ?? LENGTHS;
+  const editor = setupFleetEditor(get('own'), { read: () => own?.ships, active: () => phase === 'ready',
+    write: (ships) => { own.ships = ships; render(); } });
 
   function render() {
     for (const [fleet, field, yours] of [[own, friendly, true], [enemy, hostile, false]]) {
@@ -66,9 +72,10 @@ export function setupSeaBot() {
         button.textContent = shot === 'miss' ? '·' : shot === 'hit' ? '×' : shot === 'sunk' ? '■' : '';
         button.setAttribute('aria-label', (Math.floor(index / SIDE) + 1) + ', ' + (index % SIDE + 1) + ': ' +
           ({ miss: 'мимо', hit: 'попадание', sunk: 'потоплен' }[shot] ?? (ship ? 'корабль' : 'пусто или не проверено')));
-        button.setAttribute('aria-disabled', String(yours || Boolean(shot) || phase !== 'player'));
+        button.setAttribute('aria-disabled', String(yours ? phase !== 'ready' : Boolean(shot) || phase !== 'player'));
       });
     }
+    editor.sync();
     start.textContent = phase === 'ready' ? 'Начать бой' : 'Новая игра';
     shuffle.disabled = phase !== 'ready';
     settings.select.disabled = phase === 'player' || phase === 'bot';
@@ -76,10 +83,10 @@ export function setupSeaBot() {
       win: 'Вы потопили флот компьютера!', loss: 'Компьютер потопил ваш флот.' }[phase];
   }
 
-  function begin(staked = false) {
+  function begin() {
     clearTimeout(timer);
-    if (staked || phase !== 'ready') own = buildFleet();
-    enemy = buildFleet();
+    if (phase !== 'ready') own = buildFleet(lengths());
+    enemy = buildFleet(lengths());
     phase = 'player';
     level = settings.level();
     render();
@@ -107,7 +114,7 @@ export function setupSeaBot() {
     render();
     timer = setTimeout(() => {
       const sunk = own.ships.filter((cells) => own.shots.get(cells[0]) === 'sunk').map((cells) => cells.length);
-      const target = chooseShot(own.shots, sunk, level);
+      const target = chooseShot(own.shots, lengths(), sunk, level);
       if (shoot(own, target)) { finish('loss'); return; }
       phase = 'player';
       render();
@@ -119,13 +126,13 @@ export function setupSeaBot() {
     if (phase === 'ready') begin();
     else {
       clearTimeout(timer);
-      own = buildFleet();
-      enemy = buildFleet();
+      own = buildFleet(lengths());
+      enemy = buildFleet(lengths());
       phase = 'ready';
       render();
     }
   });
-  shuffle.addEventListener('click', () => { own = buildFleet(); render(); });
+  shuffle.addEventListener('click', () => { own = buildFleet(lengths()); render(); });
   own = buildFleet();
   enemy = buildFleet();
   phase = 'ready';

@@ -1,10 +1,11 @@
+import { setupFleetEditor, savedShips } from './fleet-editor.js';
 import { setupRoomDirectory } from './room-directory.js';
 import { setupNetworkWager } from './net-wager.js';
 import { derivePassword, makePassword } from './credentials.js';
 import { testMode } from './test-state.js';
 import { recordGame } from './profile.js';
 import { collectCandidates, decodeSignal, encodeSignal } from './lan.js';
-import { CELLS, FLEET_SIZE, SIDE, newRound, randomFleet } from './fleet.js';
+import { CELLS, MAX_FLEET_SIZE, SIDE, newRound, randomShips } from './fleet.js';
 import { read, save } from './storage.js';
 
 const byId = (id) => document.getElementById(id);
@@ -386,7 +387,7 @@ export function setupRoom() {
     if (!battleWager?.allow() || !game.ready || !game.otherReady || game.winner || message.sequence !== game.incoming.length ||
         myTurn(game) || game.incoming.some(({ cell }) => cell === message.cell)) return;
     const hit = game.fleet.includes(message.cell);
-    const shot = { cell: message.cell, hit, end: hit && hits(game.incoming) + 1 === FLEET_SIZE };
+    const shot = { cell: message.cell, hit, end: hit && hits(game.incoming) + 1 === game.fleet.length };
     game.incoming.push(shot);
     if (shot.end) {
       game.winner = room.opponent;
@@ -412,7 +413,7 @@ export function setupRoom() {
   function switchRound() {
     revealedFleet = null;
     fleetRequested = false;
-    room.game = newRound(room.game.round + 1);
+    room.game = newRound(room.game.round + 1, savedShips(room.game).map((ship) => ship.length));
     persist();
     send({ type: 'round' });
   }
@@ -514,8 +515,8 @@ export function setupRoom() {
     }
     if (room.managed && message.round === room.game.round && message.type === 'managed-fleet' &&
         room.starter === identity && fleetRequested && Array.isArray(message.cells) &&
-        message.cells.length === FLEET_SIZE && message.cells.every(validCell) &&
-        new Set(message.cells).size === FLEET_SIZE) {
+        message.cells.length >= 1 && message.cells.length <= MAX_FLEET_SIZE && message.cells.every(validCell) &&
+        new Set(message.cells).size === message.cells.length) {
       fleetRequested = false;
       revealedFleet = message.cells;
       say('Флот участника показан по правилам комнаты.');
@@ -563,13 +564,12 @@ export function setupRoom() {
   function grid(id, attack) {
     const field = byId(id);
     return Array.from({ length: CELLS }, (_, index) => {
-      const cell = document.createElement(attack ? 'button' : 'span');
+      const cell = document.createElement('button');
+      cell.type = 'button';
       if (attack) {
-        cell.type = 'button';
         cell.addEventListener('click', () => fire(index));
       }
       cell.className = 'cell';
-      if (!attack) cell.setAttribute('role', 'img');
       field.append(cell);
       return cell;
     });
@@ -577,6 +577,16 @@ export function setupRoom() {
 
   const ownCells = grid('own-fleet', false);
   const targetCells = grid('enemy-fleet', true);
+  const fleetEditor = setupFleetEditor(byId('own-fleet'), {
+    read: () => savedShips(room?.game),
+    active: () => Boolean(room?.opponent && room.game && !room.game.ready),
+    write: (ships) => {
+      room.game.ships = ships;
+      room.game.fleet = ships.flat();
+      persist();
+      renderBattle();
+    },
+  });
 
   function renderGrid(cells, shots, fleet, canFire) {
     const played = new Map(shots.map((shot) => [shot.cell, shot]));
@@ -612,7 +622,8 @@ export function setupRoom() {
     byId('rematch').hidden = !game.winner;
     byId('rematch').disabled = !online || game.rematch || battleWager?.blocking();
     byId('rematch').textContent = game.rematch ? 'Ждём соперника' : 'Сыграть ещё';
-    renderGrid(ownCells, game.incoming, game.fleet, false);
+    renderGrid(ownCells, game.incoming, game.fleet, !game.ready);
+    fleetEditor.sync();
     renderGrid(targetCells, game.outgoing, revealedFleet ?? [], online && battleWager?.allow() && myTurn(game) && game.pending === null);
   }
 
@@ -706,7 +717,8 @@ export function setupRoom() {
     catch { say('Файл подключения не удалось прочитать.'); }
   });
   byId('shuffle').addEventListener('click', () => {
-    room.game.fleet = randomFleet();
+    room.game.ships = randomShips(savedShips(room.game).map((ship) => ship.length));
+    room.game.fleet = room.game.ships.flat();
     persist();
     renderBattle();
   });

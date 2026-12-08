@@ -1,55 +1,90 @@
 import { randomInt } from './chance.js';
 
-const count = 6;
-export const MAX_SECTOR_PAYOUT = 2.25;
+const SIZES = [6, 12, 20, 36];
+export const MAX_SECTOR_PAYOUT = 50;
 
-export function setupSectors(root, finish) {
+function hiddenMines(total, count, choose) {
+  const available = Array.from({ length: total }, (_, index) => index);
+  return new Set(Array.from({ length: count }, () => available.splice(choose(available.length), 1)[0]));
+}
+
+function multiplier(total, mines, revealed) {
+  if (!revealed) return 1;
+  let chance = 1;
+  for (let index = 0; index < revealed; index++) chance *= (total - mines - index) / (total - index);
+  return Math.min(MAX_SECTOR_PAYOUT, Math.floor(.96 / chance * 100) / 100);
+}
+
+export function setupSectors(root, settings, finish) {
   const field = root.querySelector('.sector-field');
   const status = root.querySelector('.card-game-status');
   const cash = root.querySelector('.sector-cash');
-  let stop, opened, running = false;
-  const cells = Array.from({ length: count }, (_, index) => {
-    const cell = document.createElement('button');
-    cell.type = 'button';
-    cell.className = 'button outline sector-cell';
-    cell.textContent = index + 1;
-    cell.addEventListener('click', () => {
-      if (!running || opened.has(index)) return;
-      opened.add(index);
-      if (index === stop) complete(0, 'Закрылся проигрышный сектор.');
-      else if (opened.size === count - 1) complete(MAX_SECTOR_PAYOUT, 'Открыты все безопасные сектора.');
-      else render();
+  const { size, risk } = settings;
+  let total, mines, stop, opened, running = false;
+  let cells = [];
+
+  function configure() {
+    total = Number(size.value);
+    mines = Math.max(Number(risk.value) + 1,
+      Math.floor(total * [1 / 6, 1 / 4, .4][Number(risk.value)]));
+    if (cells.length === total) return;
+    field.style.setProperty('--sectors-columns', total === 6 ? 3 : total === 12 ? 4 : total === 20 ? 5 : 6);
+    field.replaceChildren();
+    cells = Array.from({ length: total }, (_, index) => {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'button outline sector-cell';
+      cell.textContent = index + 1;
+      cell.addEventListener('click', () => {
+        if (!running || opened.has(index)) return;
+        opened.add(index);
+        if (stop.has(index)) complete(0, 'В секторе оказалась мина.');
+        else if (opened.size === total - mines) complete(multiplier(total, mines, opened.size), 'Открыты все безопасные сектора.');
+        else render();
+      });
+      field.append(cell);
+      return cell;
     });
-    field.append(cell);
-    return cell;
-  });
+  }
 
   function render() {
-    const openedCount = opened.size;
-    status.textContent = running ? 'Безопасных открыто: ' + openedCount + ' · ×' +
-      (1 + openedCount / 4).toLocaleString('ru-RU') : 'Раунд завершён.';
+    const count = opened?.size ?? 0;
+    const current = multiplier(total, mines, count).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+    const first = multiplier(total, mines, 1).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+    status.textContent = running ? 'Безопасных открыто: ' + count + ' · ×' + current
+      : 'Мин: ' + mines + ' · Первый безопасный сектор: ×' + first;
     for (const [index, cell] of cells.entries()) {
-      cell.disabled = !running || opened.has(index);
-      cell.classList.toggle('sector-open', opened.has(index) && index !== stop);
-      cell.classList.toggle('sector-stop', !running && index === stop);
+      cell.disabled = !running || opened?.has(index);
+      cell.classList.toggle('sector-open', Boolean(opened?.has(index) && !stop?.has(index)));
+      cell.classList.toggle('sector-stop', Boolean(!running && stop?.has(index)));
+      cell.setAttribute('aria-label', 'Сектор ' + (index + 1) + (!running && stop?.has(index) ? ', мина' : ''));
     }
     cash.hidden = !running;
-    cash.disabled = openedCount === 0;
+    cash.disabled = !count;
   }
 
-  function complete(multiplier, message) {
+  function complete(payout, message) {
     running = false;
     render();
-    finish(multiplier, message);
+    finish(payout, message);
   }
 
+  function refresh() {
+    if (!running) { stop = undefined; opened = undefined; configure(); render(); }
+  }
+
+  size.addEventListener('change', refresh);
+  risk.addEventListener('change', refresh);
   cash.addEventListener('click', () => {
-    if (running && opened.size) complete(1 + opened.size / 4, 'Выход из раунда.');
+    if (running && opened.size) complete(multiplier(total, mines, opened.size), 'Ставка забрана.');
   });
 
+  if (!SIZES.includes(Number(size.value))) size.value = '6';
+  refresh();
   return {
     begin() {
-      stop = randomInt(count);
+      configure();
+      stop = hiddenMines(total, mines, randomInt);
       opened = new Set();
       running = true;
       render();
