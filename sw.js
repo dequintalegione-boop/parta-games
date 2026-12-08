@@ -1,0 +1,30 @@
+const CACHE = 'parta-static-v1';
+const HOME = new URL('./index.html', self.location).href;
+const FILES = [
+  './index.html', './style.css', './app.js', './storage.js', './mines.js', './lan.js',
+  './fleet.js', './room.js', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png',
+].map((path) => new URL(path, self.location).href);
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) =>
+    cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith('parta-static-') && key !== CACHE)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  if (request.mode === 'navigate') {
+    event.respondWith(caches.open(CACHE).then(async (cache) => (await cache.match(HOME)) ?? fetch(request)));
+  } else if (FILES.includes(request.url)) {
+    event.respondWith(caches.open(CACHE).then(async (cache) => (await cache.match(request)) ?? fetch(request)));
+  }
+});

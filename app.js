@@ -1,0 +1,70 @@
+import { setupMines } from './mines.js';
+import { setupRoom } from './room.js';
+
+const byId = (id) => document.getElementById(id);
+const pages = [...document.querySelectorAll('[data-page]')];
+
+function navigate() {
+  const page = pages.find(({ id }) => id === location.hash.slice(1)) ?? pages[0];
+  for (const section of pages) section.hidden = section !== page;
+  for (const link of document.querySelectorAll('[data-nav]')) {
+    if (link.dataset.nav === page.id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  window.scrollTo(0, 0);
+}
+
+function drawBoard(selector, tiles) {
+  const board = document.querySelector(selector);
+  for (const value of tiles) {
+    const tile = document.createElement('span');
+    tile.className = 'tile';
+    if (value === '·') tile.classList.add('pale');
+    else if (value === '⚑' || value === '■') tile.classList.add('accent');
+    else if (value === '✹') tile.classList.add('warm');
+    tile.textContent = ['·', '■'].includes(value) ? '' : value;
+    board.append(tile);
+  }
+}
+
+drawBoard('.hero-board', [
+  '', '', '·', '1', '⚑',
+  '', '·', '1', '2', '1',
+  '·', '1', '✹', '⚑', '',
+  '1', '2', '2', '1', '',
+  '⚑', '', '1', '·', '',
+]);
+drawBoard('.mini-board', ['·', '1', '⚑', '', '1', '2', '1', '', '⚑', '✹', '1', '', '', '1', '·', '']);
+drawBoard('.mini-sea', [
+  '', '', '', '', '', '', '',
+  '', '■', '■', '■', '', '·', '',
+  '', '', '', '', '', '■', '',
+  '', '·', '', '✹', '', '■', '',
+  '', '', '', '', '', '', '',
+]);
+
+setupMines();
+setupRoom();
+window.addEventListener('hashchange', navigate);
+navigate();
+
+let installPrompt;
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  byId('install').hidden = false;
+});
+byId('install').addEventListener('click', async () => {
+  const prompt = installPrompt;
+  if (!prompt) return;
+  installPrompt = undefined;
+  byId('install').hidden = true;
+  await prompt.prompt();
+});
+window.addEventListener('appinstalled', () => { byId('install').hidden = true; });
+
+if ('serviceWorker' in navigator) {
+  const showOffline = () => { byId('offline').hidden = false; };
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready)
+    .then(showOffline).catch(() => {});
+}

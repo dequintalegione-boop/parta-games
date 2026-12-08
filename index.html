@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="Сапёр и Морской бой в браузере">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Парта — мини-игры</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true">▦</span> парта<span class="brand-dot">.</span></a>
+      <nav aria-label="Основное меню">
+        <a href="#home" data-nav="home">Главная</a>
+        <a href="#room" data-nav="room">Комната</a>
+      </nav>
+      <button id="install" class="button subtle" hidden>Установить</button>
+    </div>
+  </header>
+  <main>
+    <section id="home" data-page>
+      <div class="hero">
+        <div class="hero-content">
+          <h1>Пора сделать<br><em>перерыв.</em></h1>
+          <p>Открой игру для себя или позови друга<br class="desktop-break"> в комнату по локальной сети.</p>
+          <div class="actions">
+            <a class="button primary" href="#mines">Играть одному <span class="diagonal" aria-hidden="true"></span></a>
+            <a class="button outline" href="#room">Играть вдвоём <span class="diagonal" aria-hidden="true"></span></a>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-board"></div><span class="spark spark-large">✦</span><span class="spark spark-small">✧</span>
+        </div>
+      </div>
+      <div class="section-title"><h2>Игры</h2><span class="offline" id="offline" hidden><span></span> Готово к работе без интернета</span></div>
+      <div class="catalog">
+        <a class="game-card" href="#mines">
+          <div class="card-art mines-art" aria-hidden="true"><div class="mini-board"></div></div>
+          <div class="card-info"><div><p class="mode">Соло</p><h3>Сапёр</h3><p>Открой поле, обходя мины.</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
+        </a>
+        <a class="game-card" href="#room">
+          <div class="card-art sea-art" aria-hidden="true"><div class="mini-sea"></div></div>
+          <div class="card-info"><div><p class="mode">2 игрока</p><h3>Морской бой</h3><p>Найди и потопи корабли соперника.</p></div><span class="arrow" aria-hidden="true"><span class="diagonal"></span></span></div>
+        </a>
+      </div>
+    </section>
+    <section id="mines" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a>
+      <h1>Сапёр</h1>
+      <div class="panel">
+        <div class="game-toolbar">
+          <p id="mines-status" role="status"></p>
+          <div class="actions">
+            <button type="button" class="button outline" id="flag" aria-pressed="false">⚑ Поставить флаг</button>
+            <button type="button" class="button primary" id="new-mines">Новая игра</button>
+          </div>
+        </div>
+        <div id="mine-field" class="field mines-field" aria-label="Поле сапёра"></div>
+        <p class="hint">Флаг можно поставить правой кнопкой мыши или включить режим флагов.</p>
+      </div>
+    </section>
+    <section id="room" class="game-page" data-page hidden>
+      <a class="back" href="#home">← К играм</a>
+      <h1>Морской бой</h1>
+      <div class="panel" id="connection">
+        <h2>Комната</h2>
+        <p class="hint">Подключите два устройства к одной локальной сети. Обменяйтесь приглашением и ответом, чтобы начать игру.</p>
+        <div class="actions connection-actions">
+          <button type="button" class="button primary" id="create-room">Создать комнату</button>
+          <button type="button" class="button outline" id="join-room">Подключиться</button>
+          <button type="button" class="button outline" id="resume-room" hidden>Продолжить комнату</button>
+        </div>
+        <div class="signal" id="signal-send" hidden>
+          <label for="signal-out" id="signal-output-label"></label>
+          <textarea id="signal-out" rows="3" readonly></textarea>
+          <div class="actions"><button type="button" class="button outline" id="copy-code">Копировать</button><button type="button" class="button outline" id="save-code">Скачать файл</button></div>
+        </div>
+        <form class="signal" id="signal-receive" hidden>
+          <label for="signal-in" id="signal-input-label"></label>
+          <textarea id="signal-in" rows="3" required maxlength="64000"></textarea>
+          <label class="file-label">Или выберите файл <input type="file" id="load-code" accept=".txt,text/plain"></label>
+          <button type="submit" class="button primary" id="submit-code"></button>
+        </form>
+        <p class="room-status" id="room-status" role="status">Комната пока не подключена.</p>
+      </div>
+      <div class="panel battle-panel" id="battle" hidden>
+        <div class="game-toolbar">
+          <p id="battle-status" role="status"></p>
+          <div class="actions">
+            <button type="button" class="button outline" id="shuffle">Перемешать флот</button>
+            <button type="button" class="button primary" id="ready">Готов к бою</button>
+            <button type="button" class="button primary" id="rematch" hidden>Сыграть ещё</button>
+          </div>
+        </div>
+        <div class="fleets">
+          <div><h3>Мой флот</h3><div id="own-fleet" class="field fleet" aria-label="Мой флот"></div></div>
+          <div><h3>Поле соперника</h3><div id="enemy-fleet" class="field fleet" aria-label="Поле соперника"></div></div>
+        </div>
+        <p class="hint">Поле 8 × 8. Четыре корабля. После каждого выстрела ход переходит сопернику.</p>
+      </div>
+    </section>
+  </main>
+  <footer><span>Парта</span><span>Мини-игры в браузере</span></footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

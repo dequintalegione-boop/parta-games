@@ -1,0 +1,435 @@
+import { collectCandidates, decodeSignal, encodeSignal } from './lan.js';
+import { CELLS, FLEET_SIZE, SIDE, newRound, randomFleet } from './fleet.js';
+import { read, save } from './storage.js';
+
+const byId = (id) => document.getElementById(id);
+const validCell = (cell) => Number.isInteger(cell) && cell >= 0 && cell < CELLS;
+const hits = (shots) => shots.filter((shot) => shot.hit).length;
+
+export function setupRoom() {
+  const receive = byId('signal-receive');
+  const input = byId('signal-in');
+  const output = byId('signal-out');
+  const status = byId('room-status');
+  const identity = read('player') ?? crypto.randomUUID();
+  save('player', identity);
+  let room = read('room');
+  let peer, channel, exchange, timeout;
+  let mode = '';
+  let online = false;
+  let busy = false;
+
+  function persist() {
+    save('room', room);
+  }
+
+  function say(message) {
+    status.textContent = message;
+  }
+
+  function closePeer() {
+    clearTimeout(timeout);
+    timeout = undefined;
+    const previous = peer;
+    peer = undefined;
+    channel = undefined;
+    online = false;
+    previous?.close();
+  }
+
+  function disconnected(current, message) {
+    if (peer !== current) return;
+    closePeer();
+    mode = '';
+    busy = false;
+    say(message);
+    render();
+  }
+
+  function createPeer() {
+    closePeer();
+    const current = new RTCPeerConnection({ iceServers: [] });
+    peer = current;
+    current.addEventListener('connectionstatechange', () => {
+      if (current.connectionState === 'failed' || current.connectionState === 'closed') {
+        disconnected(current, 'Связь потеряна. Пригласите соперника снова, чтобы продолжить.');
+      }
+      if (current.connectionState === 'disconnected' && !timeout) {
+        timeout = setTimeout(() => {
+          if (current.connectionState === 'disconnected') {
+            disconnected(current, 'Соперник отключился. Комната и партия сохранены на этом устройстве.');
+          }
+          timeout = undefined;
+        }, 5000);
+      }
+    });
+    return current;
+  }
+
+  function waitForConnection(current) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      disconnected(current, 'Устройства не соединились. Проверьте локальную сеть и создайте новое приглашение.');
+    }, 35000);
+  }
+
+  function useChannel(current, dataChannel) {
+    channel = dataChannel;
+    channel.addEventListener('open', () => {
+      if (peer !== current) return;
+      clearTimeout(timeout);
+      timeout = undefined;
+      mode = '';
+      send({
+        type: 'hello', id: identity, starter: room.starter,
+        ready: room.game.ready, rematch: room.game.rematch,
+      });
+      if (online) retryShot();
+      else say('Проверяем подключение…');
+      render();
+    });
+    channel.addEventListener('close', () =>
+      disconnected(current, 'Соперник отключился. Комната и партия сохранены на этом устройстве.'));
+    channel.addEventListener('message', ({ data }) => {
+      if (peer !== current || typeof data !== 'string' || data.length > 1500) return;
+      try {
+        const message = JSON.parse(data);
+        if (message && typeof message === 'object') handleMessage(message);
+      } catch {
+        // A malformed message cannot change the room.
+      }
+    });
+  }
+
+  function send(message) {
+    if (channel?.readyState !== 'open') return false;
+    channel.send(JSON.stringify({ room: room.id, round: room.game.round, ...message }));
+    return true;
+  }
+
+  function makeRoom(id, starter = '') {
+    return { id, starter, opponent: '', game: newRound() };
+  }
+
+  async function invite(resume) {
+    if (busy || online) return;
+    try {
+      busy = true;
+      output.value = '';
+      mode = 'offer';
+      input.value = '';
+      say('Создаём приглашение…');
+      render();
+      const current = createPeer();
+      const selectedRoom = resume ? room : makeRoom(crypto.randomUUID(), identity);
+      exchange = crypto.randomUUID();
+      useChannel(current, current.createDataChannel('parta'));
+      const description = await collectCandidates(current, await current.createOffer());
+      room = selectedRoom;
+      persist();
+      output.value = encodeSignal(description, room.id, exchange);
+      say('Передайте приглашение сопернику. Затем вставьте его ответ.');
+    } catch (error) {
+      closePeer();
+      mode = '';
+      say(error.message || 'Не удалось создать приглашение.');
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  function showJoin() {
+    closePeer();
+    mode = 'join';
+    output.value = '';
+    input.value = '';
+    say('Вставьте приглашение, полученное от соперника.');
+    render();
+    input.focus();
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const previousMode = mode;
+    const previousRoom = room;
+    busy = true;
+    render();
+    try {
+      if (mode === 'join') {
+        const invitation = decodeSignal(input.value, 'offer');
+        const current = createPeer();
+        current.addEventListener('datachannel', ({ channel: offered }) => {
+          if (peer === current && offered.label === 'parta') useChannel(current, offered);
+        });
+        await current.setRemoteDescription({ type: 'offer', sdp: invitation.sdp });
+        const description = await collectCandidates(current, await current.createAnswer());
+        if (room?.id !== invitation.room) room = makeRoom(invitation.room);
+        persist();
+        output.value = encodeSignal(description, room.id, invitation.exchange);
+        mode = 'answer';
+        say('Передайте ответ сопернику. Комната откроется после подключения.');
+      } else if (mode === 'offer' && peer) {
+        const answer = decodeSignal(input.value, 'answer');
+        if (answer.room !== room.id || answer.exchange !== exchange) {
+          throw new Error('Ответ относится к другому приглашению.');
+        }
+        await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+        if (channel?.readyState !== 'open') waitForConnection(peer);
+        mode = '';
+        if (!online) say('Соединяем устройства…');
+      }
+    } catch (error) {
+      if (previousMode === 'join') {
+        closePeer();
+        room = previousRoom;
+      }
+      say(error.message || 'Не удалось подключиться.');
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  function handleHello(message) {
+    if (online || typeof message.id !== 'string' || message.id === identity ||
+        !/^[a-f0-9-]{36}$/.test(message.id)) return;
+    if (room.opponent && room.opponent !== message.id) {
+      send({ type: 'reserved' });
+      disconnected(peer, 'Эта комната сохранена для предыдущего соперника.');
+      return;
+    }
+    const game = room.game;
+    if (message.round === game.round + 1 && game.winner && game.rematch) {
+      room.game = newRound(message.round);
+    } else if (message.round !== game.round &&
+        !(message.round === game.round - 1 && message.rematch && !game.winner)) {
+      disconnected(peer, 'Устройства сохранили разные партии. Создайте новую комнату.');
+      return;
+    }
+    room.opponent = message.id;
+    room.starter ||= message.starter || message.id;
+    online = true;
+    if (message.round === room.game.round) {
+      room.game.otherReady = message.ready === true;
+      room.game.otherRematch = message.rematch === true;
+    }
+    persist();
+    say('Соперник подключён по локальной сети.');
+    if (room.game.winner && room.game.rematch && room.game.otherRematch) switchRound();
+    if (message.round < room.game.round && room.game.ready) send({ type: 'ready' });
+    retryShot();
+    render();
+  }
+
+  function myTurn(game) {
+    if (!game.ready || !game.otherReady || game.winner) return false;
+    const balance = game.outgoing.length - game.incoming.length;
+    return balance === (room.starter === identity ? 0 : -1);
+  }
+
+  function retryShot() {
+    const game = room.game;
+    if (game.pending !== null) {
+      send({ type: 'shot', cell: game.pending, sequence: game.outgoing.length });
+    }
+  }
+
+  function handleShot(message) {
+    const game = room.game;
+    if (!validCell(message.cell) || !Number.isInteger(message.sequence) || message.sequence < 0) return;
+    const previous = game.incoming[message.sequence];
+    if (previous) {
+      if (previous.cell === message.cell) send({ type: 'result', ...previous, sequence: message.sequence });
+      return;
+    }
+    if (!game.ready || !game.otherReady || game.winner || message.sequence !== game.incoming.length ||
+        myTurn(game) || game.incoming.some(({ cell }) => cell === message.cell)) return;
+    const hit = game.fleet.includes(message.cell);
+    const shot = { cell: message.cell, hit, end: hit && hits(game.incoming) + 1 === FLEET_SIZE };
+    game.incoming.push(shot);
+    if (shot.end) game.winner = room.opponent;
+    persist();
+    send({ type: 'result', ...shot, sequence: message.sequence });
+  }
+
+  function handleResult(message) {
+    const game = room.game;
+    if (game.pending === null || game.pending !== message.cell || message.sequence !== game.outgoing.length ||
+        typeof message.hit !== 'boolean' || typeof message.end !== 'boolean') return;
+    game.outgoing.push({ cell: message.cell, hit: message.hit, end: message.end });
+    game.pending = null;
+    if (message.end) game.winner = identity;
+    persist();
+  }
+
+  function switchRound() {
+    room.game = newRound(room.game.round + 1);
+    persist();
+    send({ type: 'round' });
+  }
+
+  function handleMessage(message) {
+    if (message.room !== room?.id) return;
+    if (message.type === 'hello') { handleHello(message); return; }
+    if (message.type === 'reserved') {
+      disconnected(peer, 'Эта комната сохранена для предыдущего соперника.');
+      return;
+    }
+    if (!online) return;
+    const game = room.game;
+    if (message.type === 'round' && message.round === game.round + 1 && game.winner && game.rematch) {
+      switchRound();
+    }
+    if (message.round !== room.game.round) return;
+    if (message.type === 'ready') {
+      game.otherReady = true;
+      persist();
+    } else if (message.type === 'shot') {
+      handleShot(message);
+    } else if (message.type === 'result') {
+      handleResult(message);
+    } else if (message.type === 'rematch' && game.winner) {
+      game.otherRematch = true;
+      persist();
+      if (game.rematch) switchRound();
+    }
+    render();
+  }
+
+  function fire(cell) {
+    const game = room.game;
+    if (!online || !myTurn(game) || game.pending !== null ||
+        game.outgoing.some((shot) => shot.cell === cell)) return;
+    game.pending = cell;
+    persist();
+    retryShot();
+    render();
+  }
+
+  function grid(id, attack) {
+    const field = byId(id);
+    return Array.from({ length: CELLS }, (_, index) => {
+      const cell = document.createElement(attack ? 'button' : 'span');
+      if (attack) {
+        cell.type = 'button';
+        cell.addEventListener('click', () => fire(index));
+      }
+      cell.className = 'cell';
+      field.append(cell);
+      return cell;
+    });
+  }
+
+  const ownCells = grid('own-fleet', false);
+  const targetCells = grid('enemy-fleet', true);
+
+  function renderGrid(cells, shots, fleet, canFire) {
+    const played = new Map(shots.map((shot) => [shot.cell, shot]));
+    cells.forEach((cell, index) => {
+      const shot = played.get(index);
+      const ship = fleet.includes(index);
+      cell.classList.toggle('ship', ship);
+      cell.classList.toggle('hit', shot?.hit === true);
+      cell.classList.toggle('miss', shot?.hit === false);
+      cell.textContent = shot ? (shot.hit ? '×' : '·') : '';
+      if (cell instanceof HTMLButtonElement) cell.disabled = !canFire || Boolean(shot);
+      const location = String.fromCharCode(1040 + index % SIDE) + (1 + Math.floor(index / SIDE));
+      const label = shot ? (shot.hit ? 'попадание' : 'мимо') : ship ? 'корабль' : '';
+      cell.setAttribute('aria-label', label ? location + ': ' + label : location);
+    });
+  }
+
+  function renderBattle() {
+    const game = room?.game;
+    byId('battle').hidden = !game || !room.opponent;
+    if (byId('battle').hidden) return;
+    let message = 'Проверьте расположение флота и подтвердите готовность.';
+    if (game.winner) message = game.winner === identity ? 'Победа!' : 'Ваш флот потоплен.';
+    else if (!online) message = 'Партия на паузе. Подключите соперника снова.';
+    else if (game.ready && !game.otherReady) message = 'Ждём готовности соперника.';
+    else if (game.pending !== null) message = 'Ждём результат выстрела.';
+    else if (game.ready) message = myTurn(game) ? 'Ваш ход.' : 'Ход соперника.';
+    byId('battle-status').textContent = message;
+    byId('shuffle').hidden = game.ready;
+    byId('ready').hidden = game.ready;
+    byId('ready').disabled = !online;
+    byId('rematch').hidden = !game.winner;
+    byId('rematch').disabled = !online || game.rematch;
+    byId('rematch').textContent = game.rematch ? 'Ждём соперника' : 'Сыграть ещё';
+    renderGrid(ownCells, game.incoming, game.fleet, false);
+    renderGrid(targetCells, game.outgoing, [], online && myTurn(game) && game.pending === null);
+  }
+
+  function render() {
+    byId('create-room').hidden = online;
+    byId('join-room').hidden = online;
+    byId('create-room').disabled = busy || !window.RTCPeerConnection;
+    byId('join-room').disabled = byId('create-room').disabled;
+    byId('resume-room').hidden = online || !room;
+    byId('resume-room').disabled = byId('create-room').disabled;
+    receive.hidden = !['offer', 'join'].includes(mode);
+    byId('signal-send').hidden = !output.value || !['offer', 'answer'].includes(mode);
+    byId('signal-output-label').textContent = mode === 'answer' ? 'Ответ для соперника' : 'Приглашение для соперника';
+    byId('signal-input-label').textContent = mode === 'offer' ? 'Ответ соперника' : 'Приглашение от соперника';
+    byId('submit-code').textContent = mode === 'offer' ? 'Принять ответ' : 'Создать ответ';
+    byId('submit-code').disabled = busy;
+    renderBattle();
+  }
+
+  byId('create-room').addEventListener('click', () => invite(false));
+  byId('resume-room').addEventListener('click', () => invite(true));
+  byId('join-room').addEventListener('click', showJoin);
+  receive.addEventListener('submit', submit);
+  byId('copy-code').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(output.value);
+      say('Код скопирован.');
+    } catch {
+      output.focus();
+      output.select();
+      say('Скопируйте выделенный код.');
+    }
+  });
+  byId('save-code').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([output.value], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = mode === 'answer' ? 'parta-answer.txt' : 'parta-invitation.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  byId('load-code').addEventListener('change', async ({ target }) => {
+    const file = target.files[0];
+    target.value = '';
+    if (!file) return;
+    if (file.size > 64000) { say('Файл подключения слишком большой.'); return; }
+    try { input.value = await file.text(); }
+    catch { say('Файл подключения не удалось прочитать.'); }
+  });
+  byId('shuffle').addEventListener('click', () => {
+    room.game.fleet = randomFleet();
+    persist();
+    renderBattle();
+  });
+  byId('ready').addEventListener('click', () => {
+    if (!online) return;
+    room.game.ready = true;
+    persist();
+    send({ type: 'ready' });
+    renderBattle();
+  });
+  byId('rematch').addEventListener('click', () => {
+    if (!online) return;
+    room.game.rematch = true;
+    persist();
+    send({ type: 'rematch' });
+    if (room.game.otherRematch) switchRound();
+    renderBattle();
+  });
+
+  if (!window.RTCPeerConnection) say('Этот браузер не поддерживает прямое подключение.');
+  else if (room) say('Сохранённая комната доступна на этом устройстве.');
+  render();
+}
