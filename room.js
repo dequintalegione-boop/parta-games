@@ -17,6 +17,7 @@ export function setupRoom() {
   const input = byId('signal-in');
   const output = byId('signal-out');
   const status = byId('room-status');
+  const leaveButton = byId('leave-room');
   const identity = read('player') ?? crypto.randomUUID();
   save('player', identity);
   let room = testMode ? null : read('room');
@@ -105,6 +106,7 @@ export function setupRoom() {
     const current = new RTCPeerConnection({ iceServers: [] });
     peer = current;
     current.addEventListener('connectionstatechange', () => {
+      if (peer !== current) return;
       if (current.connectionState === 'failed' || current.connectionState === 'closed') {
         disconnected(current, 'Связь потеряна. Пригласите соперника снова, чтобы продолжить');
       }
@@ -652,7 +654,8 @@ export function setupRoom() {
     inspectInvitation();
     byId('create-room').hidden = online;
     byId('room-kazik').hidden = !online;
-    byId('leave-room').hidden = !online;
+    leaveButton.hidden = !peer;
+    leaveButton.disabled = busy || Boolean(removal);
     byId('remove-guest').hidden = !online || room?.starter !== identity;
     byId('remove-guest').disabled = Boolean(removal);
     notifyConnection();
@@ -692,8 +695,19 @@ export function setupRoom() {
   });
   byId('resume-room').addEventListener('click', () => invite(true));
   byId('join-room').addEventListener('click', () => showJoin());
-  byId('leave-room').addEventListener('click', () =>
-    disconnected(peer, 'Вы отключились. Комната сохранена на этом устройстве'));
+  leaveButton.addEventListener('click', () => {
+    if (!peer || busy || removal) return;
+    closePeer();
+    mode = '';
+    listedJoin = undefined;
+    exchange = undefined;
+    input.value = '';
+    output.value = '';
+    say('Вы вышли из комнаты. Партия сохранена на этом устройстве');
+    render();
+    const resume = byId('resume-room');
+    (resume.hidden ? byId('create-room') : resume).focus();
+  });
   byId('remove-guest').addEventListener('click', () => void requestRemoval());
   receive.addEventListener('submit', submit);
   byId('copy-code').addEventListener('click', async () => {
