@@ -1,3 +1,4 @@
+import { setupAnalytics } from './analytics.js';
 import { setupSeaBot } from './sea-bot.js';
 import { setupMoonFlight } from './moon-flight.js';
 import { setupCloudTower } from './cloud-tower.js';
@@ -21,6 +22,9 @@ import { setupBilliards } from './billiards.js';
 
 const byId = (id) => document.getElementById(id);
 const pages = [...document.querySelectorAll('[data-page]')];
+const trackView = setupAnalytics();
+const casinoTitles = new Map([...document.querySelectorAll('#kazik-games button[data-game]')]
+  .map((button) => [button.dataset.game, button.textContent.trim()]));
 
 function navigate(event) {
   const page = pages.find(({ id }) => id === location.hash.slice(1)) ?? pages[0];
@@ -36,6 +40,7 @@ function navigate(event) {
     heading.focus({ preventScroll: true });
   }
   window.scrollTo(0, 0);
+  trackView(page.id, document.title);
 }
 
 function drawBoard(selector, tiles) {
@@ -94,6 +99,10 @@ theme.addEventListener('change', () => {
   document.documentElement.dataset.theme = theme.value;
 });
 window.addEventListener('hashchange', navigate);
+window.addEventListener('parta-kazik-game', ({ detail }) => {
+  const title = casinoTitles.get(detail);
+  if (!byId('kazik').hidden && title) trackView('kazik/' + detail, title + ' — Казик');
+});
 navigate();
 
 let installPrompt;
