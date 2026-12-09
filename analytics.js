@@ -2,7 +2,7 @@ import { testMode } from './test-state.js';
 
 const publishedOrigin = 'https://dequintalegione-boop.github.io';
 const projectPath = '/parta-games/';
-const counter = 'https://dequintalegione.goatcounter.com/count';
+const counter = 'https://parta-games.goatcounter.com/count';
 
 export function setupAnalytics() {
   const { origin, pathname } = location;
