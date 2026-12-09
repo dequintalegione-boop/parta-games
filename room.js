@@ -85,13 +85,13 @@ export function setupRoom() {
     previous?.close();
   }
 
-  function disconnected(current, message) {
+  function disconnected(current, message, allowReopen = true) {
     if (peer !== current) return;
     if (removal?.sent && room.starter === identity) {
       finishRemoval(true);
       return;
     }
-    const reopen = directory?.active() && !online && room?.starter === identity && !room.opponent;
+    const reopen = allowReopen && directory?.active() && !online && room?.starter === identity && !room.opponent;
     if (reopen) directory.pause();
     closePeer(reopen);
     mode = '';
@@ -256,8 +256,10 @@ export function setupRoom() {
     if (answer.room !== room.id || answer.exchange !== exchange || answer.managed !== Boolean(room.managed)) {
       throw new Error('Ответ относится к другому приглашению');
     }
-    await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
-    if (channel?.readyState !== 'open') waitForConnection(peer);
+    const current = peer;
+    await current.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+    if (peer !== current) return;
+    if (channel?.readyState !== 'open') waitForConnection(current);
     mode = '';
     if (!online) say('Соединяем устройства');
   }
@@ -334,7 +336,7 @@ export function setupRoom() {
     if (online || typeof message.id !== 'string' || message.id === identity ||
         !/^[a-f0-9-]{36}$/.test(message.id)) return;
     if (message.management !== (room.managed ? 2 : undefined)) {
-      disconnected(peer, 'Для управляемой комнаты обновите приложение на обоих устройствах');
+      disconnected(peer, 'Для управляемой комнаты обновите приложение на обоих устройствах', false);
       return;
     }
     if (room.managed && room.starter !== identity && message.id !== room.starter) {
