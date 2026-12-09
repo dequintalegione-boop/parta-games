@@ -55,7 +55,7 @@ export function setupRoomAdmin(room, kazik) {
     for (const button of byId('room-scenario-form').querySelectorAll('button')) button.disabled = !canManage();
     byId('room-fleet-request').disabled = !canManage();
     if (connection.managed) {
-      const mine = coins.format(balance(connection.id));
+      const mine = coins.format(balance());
       const other = Number.isSafeInteger(peerBalance) ? coins.format(peerBalance) : '—';
       byId('managed-balances').textContent = 'Мои монеты: ' + mine + ' · У соперника: ' + other;
     }
@@ -70,7 +70,7 @@ export function setupRoomAdmin(room, kazik) {
 
   function publishBalance() {
     if (!connection.managed || !connection.connected) return;
-    room.send(TOPIC, { type: 'balance', value: balance(connection.id) });
+    room.send(TOPIC, { type: 'balance', value: balance() });
   }
 
   function sendPending() {
@@ -140,7 +140,7 @@ export function setupRoomAdmin(room, kazik) {
       announce(id, 'guest', result);
       room.send(TOPIC, { type: 'ack', id, ...result });
     } catch {
-      if (source.id === connection.id) event.textContent = 'Не удалось сохранить изменение монет комнаты. Можно повторить отправку';
+      if (source.id === connection.id) event.textContent = 'Не удалось сохранить изменение баланса. Можно повторить отправку';
     }
   }
 

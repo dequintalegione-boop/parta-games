@@ -18,10 +18,9 @@ export function setupRoomTransfer(room) {
   let busy = false;
   let confirming = false;
 
-  const scope = (connection) => connection.managed ? connection.id : undefined;
   const cache = (connection) => 'parta:outgoing-transfer:' + connection.id;
   const transferKey = (id, sender, operation) => 'transfer:' + id + ':' + sender + ':' + operation;
-  const shortcuts = stakeControls(input, () => balance(scope(link)));
+  const shortcuts = stakeControls(input, balance);
   form.querySelector('.wager-amount').after(shortcuts);
 
   function save(connection, value) {
@@ -34,7 +33,7 @@ export function setupRoomTransfer(room) {
     input.disabled = button.disabled = shortcuts.disabled = !link.connected || !link.transfers || link.moderating || Boolean(data.pending) || busy || confirming;
     retry.hidden = !data.pending;
     retry.disabled = !link.connected || !link.transfers || link.moderating || busy || confirming;
-    funds.textContent = link.connected && !link.transfers ? 'Для перевода обновите приложение на обоих устройствах' : stakeSummary(balance(scope(link)));
+    funds.textContent = link.connected && !link.transfers ? 'Для перевода обновите приложение на обоих устройствах' : stakeSummary(balance());
   }
 
   async function send() {
@@ -47,7 +46,7 @@ export function setupRoomTransfer(room) {
     let funded = data.pending.funded;
     try {
       if (!funded) {
-        await reserve(ledger, amount, scope(connection));
+        await reserve(ledger, amount);
         funded = true;
         save(connection, { pending: { id, amount, funded } });
       }
@@ -91,7 +90,7 @@ export function setupRoomTransfer(room) {
   async function processOffer(message, source) {
     try {
       const ledger = transferKey(source.id, source.opponent, message.id);
-      const result = await receiveTransfer(ledger, message.amount, scope(source));
+      const result = await receiveTransfer(ledger, message.amount);
       if (link.id !== source.id) return;
       if (!result.duplicate) panel.open = true;
       status.textContent = result.applied ? 'Получено ' + coins.format(message.amount) + ' монет'
@@ -107,9 +106,9 @@ export function setupRoomTransfer(room) {
     render();
     const ledger = transferKey(source.id, source.identity, message.id);
     try {
-      await settle(ledger, message.applied ? 0 : message.amount, scope(source));
+      await settle(ledger, message.applied ? 0 : message.amount);
       save(source, {});
-      await discardRound(ledger, scope(source));
+      await discardRound(ledger);
       if (link.id === source.id) status.textContent = message.applied
         ? 'Отправлено ' + coins.format(message.amount) + ' монет' : 'Перевод отклонен. Монеты возвращены';
     } catch {

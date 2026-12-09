@@ -64,7 +64,7 @@ export function setupLocalWager(id, { start, eligible = () => true, sides = () =
     busy = true;
     render();
     try {
-      await reserve(id, amount, undefined, amount * 2);
+      await reserve(id, amount, amount * 2);
       if (!eligible() || side.value !== target) {
         pending = { id, amount, payout: amount };
       } else {

@@ -83,7 +83,7 @@ export function setupKazik(room) {
   const form = byId('bet-form');
   const stake = byId('bet-amount');
   const shortcuts = stakeControls(stake, () => {
-    const funds = availableBalance();
+    const funds = balance();
     return game === 'plinko' ? Math.floor(funds / Math.max(1, quantity.valueAsNumber || 1)) : funds;
   });
   byId('kazik-stake-shortcuts').append(shortcuts);
@@ -406,7 +406,7 @@ export function setupKazik(room) {
       else if (cardTables[game]) {
         const id = 'cards:' + crypto.randomUUID();
         const [table, maximum] = cardTables[game];
-        await reserve(id, amount, undefined, Math.ceil(amount * maximum));
+        await reserve(id, amount, Math.ceil(amount * maximum));
         cardBet = { id, amount, name: game };
         say('');
         table.begin(game === 'durak' ? takePrepared('durak') : undefined);
@@ -429,18 +429,10 @@ export function setupKazik(room) {
     item.textContent = name + ' — ×' + payout;
     return item;
   }));
-  function availableBalance() {
-    const current = room.connection();
-    return balance(lan() && current.managed ? current.id : undefined);
-  }
-
   function renderBalance() {
-    const current = room.connection();
-    const managed = lan() && current.managed;
-    byId('balance-label').textContent = managed ? 'Монеты комнаты' : 'Игровой баланс';
-    const amount = availableBalance();
+    const amount = balance();
     byId('coin-balance').textContent = coins.format(amount);
-    refill.hidden = managed || amount !== 0;
+    refill.hidden = amount !== 0;
   }
   refill.addEventListener('click', async () => {
     if (refill.hidden || refill.disabled) return;
@@ -450,7 +442,6 @@ export function setupKazik(room) {
     finally { refill.disabled = false; }
   });
   room.onConnection(render);
-  window.addEventListener('storage', renderBalance);
   window.addEventListener('parta-wallet', renderBalance);
   window.addEventListener('parta-test-options', () => {
     upcoming.clear();

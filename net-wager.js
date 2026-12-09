@@ -24,8 +24,7 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
   let error = '';
   const connection = () => room.connection();
   const isHost = (link) => link.identity === link.starter;
-  const wallet = (link) => link.managed ? link.id : undefined;
-  const shortcuts = stakeControls(input, () => balance(wallet(connection())));
+  const shortcuts = stakeControls(input, balance);
   form.querySelector('.wager-amount').after(shortcuts);
 
   function syncRound() {
@@ -59,7 +58,7 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
     withdraw.hidden = !awaiting || !isHost(link);
     withdraw.disabled = !link.connected || busy || Boolean(state?.withdraw);
     accept.disabled = decline.disabled = !link.connected || link.moderating || busy;
-    funds.textContent = stakeSummary(balance(wallet(link)));
+    funds.textContent = stakeSummary(balance());
     retry.hidden = state?.phase !== 'settling' || busy;
     status.textContent = error || (!link.connected ? 'Для ставки подключите соперника'
       : !link.wagers ? 'Для ставки обоим игрокам нужна актуальная версия приложения'
@@ -92,15 +91,14 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
     const current = state;
     const currentKey = key;
     const ledger = 'match:' + currentKey + ':' + current.id;
-    const scope = wallet(connection());
     busy = true;
     refresh();
     try {
-      await settle(ledger, current.payout, scope);
+      await settle(ledger, current.payout);
       const done = { ...current, phase: current.declined ? 'declined' : 'settled' };
       save(currentKey, done);
       if (currentKey === key) state = done;
-      await discardRound(ledger, scope);
+      await discardRound(ledger);
     } catch (failure) {
       if (currentKey === key) error = failure.message || 'Не удалось рассчитать ставку';
     } finally { busy = false; refresh(); }
@@ -111,15 +109,14 @@ export function setupNetworkWager(room, game, snapshot, changed, anchor) {
     if (!link.connected || !link.wagers || link.moderating || !key || busy || snapshot().started) return;
     const before = key;
     const ledger = 'match:' + before + ':' + offer.id;
-    const scope = wallet(link);
     error = '';
     busy = true;
     refresh();
     try {
-      await reserve(ledger, offer.amount, scope, offer.amount * 2);
+      await reserve(ledger, offer.amount, offer.amount * 2);
       if (syncRound().round !== round || before !== key) {
-        await settle(ledger, offer.amount, scope);
-        await discardRound(ledger, scope);
+        await settle(ledger, offer.amount);
+        await discardRound(ledger);
         return;
       }
       store({ ...offer, phase: outgoing ? 'offered' : 'active' });

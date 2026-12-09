@@ -167,7 +167,7 @@ export function setupRoom() {
   function sendHello() {
     send({
       type: 'hello', id: identity, starter: room.starter,
-      ready: room.game.ready, rematch: room.game.rematch, wagers: 1, transfers: 1, cards: 1, management: room.managed === true ? 1 : undefined,
+      ready: room.game.ready, rematch: room.game.rematch, wagers: 1, transfers: 1, cards: 1, management: room.managed ? 2 : undefined,
     });
   }
 
@@ -333,8 +333,11 @@ export function setupRoom() {
   function handleHello(message) {
     if (online || typeof message.id !== 'string' || message.id === identity ||
         !/^[a-f0-9-]{36}$/.test(message.id)) return;
-    if ((message.management === 1) !== Boolean(room.managed) ||
-        (room.managed && room.starter !== identity && message.id !== room.starter)) {
+    if (message.management !== (room.managed ? 2 : undefined)) {
+      disconnected(peer, 'Для управляемой комнаты обновите приложение на обоих устройствах');
+      return;
+    }
+    if (room.managed && room.starter !== identity && message.id !== room.starter) {
       disconnected(peer, 'Устройства не согласовали правила комнаты');
       return;
     }

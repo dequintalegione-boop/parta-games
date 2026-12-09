@@ -15,7 +15,6 @@ export function setupDuel(room, rules, render) {
   let queue = Promise.resolve();
   const key = () => topic + ':' + connection.id;
   const roundId = () => key() + ':' + round.number;
-  const roomWallet = () => connection.managed ? connection.id : undefined;
   const ready = () => !connection.managed || Boolean(round.scenario);
   const validScenario = ({ outcome, weights }) => weights === undefined
     ? outcome === null || validOutcome(outcome)
@@ -75,7 +74,7 @@ export function setupDuel(room, rules, render) {
     const mine = round.mine;
     if (!mine || mine.funded) return;
     try {
-      await reserve(roundId(), mine.amount, roomWallet());
+      await reserve(roundId(), mine.amount);
       mine.funded = true;
       store();
     } catch (failure) {
@@ -92,7 +91,7 @@ export function setupDuel(room, rules, render) {
     const number = round.scenario?.outcome ?? draw(entropy, round.scenario?.weights);
     const payout = !guessed(number, mine.color) ? 0
       : guessed(number, theirs.color) ? mine.amount : mine.amount + theirs.amount;
-    await settle(roundId(), payout, roomWallet());
+    await settle(roundId(), payout);
     await recordBet(history, mine.amount, payout, { id: roundId(), detail: Array.isArray(number) ? number.join('') : number });
     round.outcome = { number, payout };
     store();
@@ -103,7 +102,7 @@ export function setupDuel(room, rules, render) {
     round = newRound(round.number + 1);
     store();
     sync();
-    await discardRound(previous, roomWallet());
+    await discardRound(previous);
   }
 
   room.onRemovalCheck(() => run(() => Boolean(round.outcome || (!round.mine && !round.theirs))));
