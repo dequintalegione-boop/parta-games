@@ -7,7 +7,7 @@ import { setupSectors, MAX_SECTOR_PAYOUT } from './sectors.js';
 import { stakeControls } from './stake-controls.js';
 import { symbols, symbolIndex, validWeights } from './slot-symbols.js';
 import { testMode, testOptions } from './test-state.js';
-import { balance, coins, discardRound, playStake, reserve, settle, validStake } from './wallet.js';
+import { balance, coins, discardRound, playStake, refillEmptyBalance, reserve, settle, validStake } from './wallet.js';
 import { COLORS, colorOf, dicePayout, randomInt, rouletteMultiplier, validRoulettePrediction } from './chance.js';
 import { randomCrash, setupRocket } from './rocket.js';
 import { formatMultiplier, recordBet } from './profile.js';
@@ -126,6 +126,7 @@ export function setupKazik(room) {
     return { reel, icon, label };
   });
   const result = byId('kazik-status');
+  const refill = byId('refill-balance');
   let game = 'slots';
   const gameModes = {};
   const lan = () => gameModes[game] === 'lan';
@@ -437,8 +438,17 @@ export function setupKazik(room) {
     const current = room.connection();
     const managed = lan() && current.managed;
     byId('balance-label').textContent = managed ? 'Монеты комнаты' : 'Игровой баланс';
-    byId('coin-balance').textContent = coins.format(availableBalance());
+    const amount = availableBalance();
+    byId('coin-balance').textContent = coins.format(amount);
+    refill.hidden = managed || amount !== 0;
   }
+  refill.addEventListener('click', async () => {
+    if (refill.hidden || refill.disabled) return;
+    refill.disabled = true;
+    try { await refillEmptyBalance(); }
+    catch { say('Не удалось сохранить монеты'); }
+    finally { refill.disabled = false; }
+  });
   room.onConnection(render);
   window.addEventListener('storage', renderBalance);
   window.addEventListener('parta-wallet', renderBalance);

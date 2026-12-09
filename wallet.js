@@ -52,6 +52,12 @@ export function validStake(amount) {
   return Number.isSafeInteger(amount) && amount >= 1;
 }
 
+export function refillEmptyBalance() {
+  return update((wallet) => {
+    if (wallet.balance === 0) wallet.balance = 100;
+  });
+}
+
 function checkedBalance(value) {
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('Сумма превышает точность целых чисел в браузере');
   return value;
