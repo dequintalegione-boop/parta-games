@@ -1,11 +1,14 @@
 import { diagnostic } from './diagnostics.js';
-import { derivePassword, makePassword } from './credentials.js';
+import { derivePassword } from './credentials.js';
 import { CELLS, randomFleet } from './fleet.js';
-import { read, save } from './storage.js';
+import { read } from './storage.js';
 import { setTestMode, saveTestOptions, testMode, testOptions } from './test-state.js';
 import { coins, adjustTestCoins } from './wallet.js';
 
 const byId = (id) => document.getElementById(id);
+const unlockTaps = 23;
+const defaultTestPassword = '77777777';
+
 export function setupSettings() {
   const version = byId('game-version');
   const dialog = byId('test-dialog');
@@ -19,13 +22,8 @@ export function setupSettings() {
     const now = performance.now();
     taps = now - previousTap > 1100 ? 1 : taps + 1;
     previousTap = now;
-    if (taps !== 4 || testMode) return;
+    if (taps !== unlockTaps || testMode) return;
     taps = 0;
-    const configured = Boolean(read('test-password'));
-    byId('test-instructions').textContent = configured
-      ? 'Введите локальный пароль песочницы'
-      : 'Придумайте пароль для песочницы на этом устройстве. Минимум 8 символов';
-    password.autocomplete = configured ? 'current-password' : 'new-password';
     password.value = '';
     error.textContent = '';
     dialog.showModal();
@@ -46,14 +44,12 @@ export function setupSettings() {
     submit.disabled = true;
     try {
       const current = read('test-password');
-      if (current) {
-        if (await derivePassword(phrase, current.salt) !== current.hash) {
-          error.textContent = 'Неверный пароль';
-          return;
-        }
-      } else {
-        save('test-password', await makePassword(phrase));
-        if (!read('test-password')) throw new Error();
+      const matches = current
+        ? await derivePassword(phrase, current.salt) === current.hash
+        : phrase === defaultTestPassword;
+      if (!matches) {
+        error.textContent = 'Неверный пароль';
+        return;
       }
       setTestMode(true);
       location.reload();
