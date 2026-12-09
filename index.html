@@ -485,10 +485,10 @@
           <option value="light">Светлая</option><option value="dark">Темная</option>
         </select></label>
         <div id="test-settings" hidden>
-          <p>Песочница использует отдельный баланс и отдельную историю</p>
+          <p>Личный баланс сохраняется после выхода из тестового режима</p>
           <div id="test-profile-controls"></div>
           <form id="test-add-coins" class="test-form">
-            <label>Тестовые монеты<input id="test-coins" type="number" min="1" step="1" value="1000" required></label>
+            <label>Количество монет<input id="test-coins" type="number" min="1" step="1" value="1000" required></label>
             <button type="submit" class="button primary">Начислить</button>
             <button type="submit" class="button outline" value="debit">Списать</button>
           </form>
@@ -511,7 +511,7 @@
           <div role="group" id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" role="button" tabindex="0">Версия игры 1.1.3</span>
+        <span id="game-version" role="button" tabindex="0">Версия игры 1.1.4</span>
       </details>
       <dialog id="test-dialog" class="panel" aria-labelledby="test-dialog-title">
         <h2 id="test-dialog-title">Тестовый режим</h2>
@@ -612,7 +612,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Версия 1.1.3</span></footer>
+  <footer><span>Парта</span><span>Версия 1.1.4</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

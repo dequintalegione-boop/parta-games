@@ -77,10 +77,10 @@ export function setupSettings() {
     try {
       const debit = event.submitter?.value === 'debit';
       await adjustTestCoins(debit ? -amount : amount);
-      status.textContent = debit ? 'В песочнице списано ' + coins.format(amount) + ' монет'
-        : 'В песочницу добавлено ' + coins.format(amount) + ' монет';
+      status.textContent = debit ? 'С личного баланса списано ' + coins.format(amount) + ' монет'
+        : 'На личный баланс начислено ' + coins.format(amount) + ' монет';
     } catch (failure) {
-      status.textContent = failure.message || 'Ошибка сохранения тестового баланса';
+      status.textContent = failure.message || 'Ошибка сохранения баланса';
     }
   });
 
@@ -104,7 +104,7 @@ export function setupSettings() {
     tweak.hidden = inGame && page !== 'kazik';
     for (const label of labels) label.hidden = inGame && label.dataset.testGame !== currentGame;
     reports.textContent = diagnostic(page === 'kazik' ? currentGame : page)
-      || 'Тестовые действия и баланс доступны только в этой вкладке';
+      || 'Тестовые инструменты доступны в этой вкладке';
   }
   window.addEventListener('hashchange', placeTools);
   window.addEventListener('parta-diagnostics', placeTools);

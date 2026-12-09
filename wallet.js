@@ -1,7 +1,8 @@
 import { testMode } from './test-state.js';
 
-const KEY = testMode ? 'parta:test-wallet' : 'parta:kazik-wallet';
-const walletKey = (roomId) => roomId ? 'parta:managed-wallet:' + roomId : KEY;
+const PERSONAL_WALLET = 'parta:kazik-wallet';
+const LEGACY_TEST_WALLET = 'parta:test-wallet';
+const walletKey = (roomId) => roomId ? 'parta:managed-wallet:' + roomId : PERSONAL_WALLET;
 const isId = (id) => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id);
 export const STARTING_BALANCE = 10_000;
 
@@ -9,7 +10,22 @@ export const coins = new Intl.NumberFormat('ru-RU');
 
 function load(key) {
   const saved = localStorage.getItem(key);
-  return saved ? JSON.parse(saved) : { balance: STARTING_BALANCE, rounds: {} };
+  const wallet = saved ? JSON.parse(saved) : { balance: STARTING_BALANCE, rounds: {} };
+  if (key !== PERSONAL_WALLET || wallet.testBalanceMigrated) return wallet;
+
+  let legacyBalance;
+  try {
+    legacyBalance = JSON.parse(localStorage.getItem(LEGACY_TEST_WALLET))?.balance;
+  } catch {
+    return wallet;
+  }
+  if (Number.isSafeInteger(legacyBalance) && legacyBalance > STARTING_BALANCE) {
+    // The test wallet started with its own grant. Carry only the surplus.
+    const surplus = legacyBalance - STARTING_BALANCE;
+    wallet.balance += Math.min(surplus, Number.MAX_SAFE_INTEGER - wallet.balance);
+    wallet.testBalanceMigrated = true;
+  }
+  return wallet;
 }
 
 export function balance(roomId) {
@@ -91,7 +107,7 @@ export function adjustTestCoins(delta) {
     return Promise.reject(new Error('Укажите целое положительное количество монет'));
   }
   return update((wallet) => {
-    if (wallet.balance + delta < 0) throw new Error('В песочнице недостаточно монет');
+    if (wallet.balance + delta < 0) throw new Error('На балансе недостаточно монет');
     wallet.balance = checkedBalance(wallet.balance + delta);
   });
 }
