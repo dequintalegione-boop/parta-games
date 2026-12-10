@@ -1,6 +1,6 @@
 import { randomInt } from './chance.js';
 
-const SIZES = [6, 12, 20, 36];
+const SIZES = [9, 16, 25, 36];
 export const MAX_SECTOR_PAYOUT = 50;
 
 function hiddenMines(total, count, choose) {
@@ -28,7 +28,7 @@ export function setupSectors(root, settings, finish) {
     mines = Math.max(Number(risk.value) + 1,
       Math.floor(total * [1 / 6, 1 / 4, .4][Number(risk.value)]));
     if (cells.length === total) return;
-    field.style.setProperty('--sectors-columns', total === 6 ? 3 : total === 12 ? 4 : total === 20 ? 5 : 6);
+    field.style.setProperty('--sectors-columns', Math.sqrt(total));
     field.replaceChildren();
     cells = Array.from({ length: total }, (_, index) => {
       const cell = document.createElement('button');
@@ -57,7 +57,8 @@ export function setupSectors(root, settings, finish) {
       cell.disabled = !running || opened?.has(index);
       cell.classList.toggle('sector-open', Boolean(opened?.has(index) && !stop?.has(index)));
       cell.classList.toggle('sector-stop', Boolean(!running && stop?.has(index)));
-      cell.setAttribute('aria-label', 'Сектор ' + (index + 1) + (!running && stop?.has(index) ? ', мина' : ''));
+      const state = !running && stop?.has(index) ? ', мина' : opened?.has(index) ? ', открыт' : '';
+      cell.setAttribute('aria-label', 'Сектор ' + (index + 1) + state);
     }
     cash.hidden = !running;
     cash.disabled = !count;
@@ -79,7 +80,7 @@ export function setupSectors(root, settings, finish) {
     if (running && opened.size) complete(multiplier(total, mines, opened.size), 'Ставка забрана');
   });
 
-  if (!SIZES.includes(Number(size.value))) size.value = '6';
+  if (!SIZES.includes(Number(size.value))) size.value = '9';
   refresh();
   return {
     begin() {

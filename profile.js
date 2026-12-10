@@ -3,7 +3,7 @@ import { testMode } from './test-state.js';
 const GAMES = {
   slots: 'Слоты', roulette: 'Рулетка', duel: 'Рулетка · вдвоем',
   'dice-duel': 'Кубик · вдвоем', 'coin-duel': 'Монетка · вдвоем', 'slots-duel': 'Слоты · вдвоем',
-  blackjack: 'Блэкджек', poker: 'Покер', sectors: 'Шесть секторов', plinko: 'Плинко',
+  blackjack: 'Блэкджек', poker: 'Покер', sectors: 'Девять секторов', plinko: 'Плинко',
   'durak-net': 'Дурак · вдвоем',
   dice: 'Кубик', coin: 'Монетка', rocket: 'Ракетка', durak: 'Дурак',
   'moon-flight': 'Звездный вираж', 'cloud-tower': 'Облачная вышка',

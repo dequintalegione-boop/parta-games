@@ -187,7 +187,7 @@
         <button type="button" class="kazik-game" data-game="rocket" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 3 6 7 4 12l-4 3-4-3c-2-5 0-9 4-12Zm-5 11-2 4m12-4 2 4m-7 1v2"/><circle cx="12" cy="10" r="1"/></svg> Ракетка</button>
         <button type="button" class="kazik-game" data-game="blackjack" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m9 15 3-7 3 7m-5-2h4"/></svg> Блэкджек</button>
         <button type="button" class="kazik-game" data-game="poker" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16l-2 5H6zm2-3 3-3 3 2 3-2 3 3"/></svg> Покер</button>
-        <button type="button" class="kazik-game" data-game="sectors" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg> Шесть секторов</button>
+        <button type="button" class="kazik-game" data-game="sectors" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zm5 0v16m6-16v16M4 9h16M4 15h16"/></svg> Девять секторов</button>
         <button type="button" class="kazik-game" data-game="plinko" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h.1M9 8h.1m6 0h.1M6 13h.1m6 0h.1m6 0h.1M3 19h18"/></svg> Плинко</button>
       </div>
       <div class="kazik-table">
@@ -226,12 +226,12 @@
             </div>
           </div>
           <div id="poker-visual" class="card-casino" hidden>
-            <p class="card-game-status"></p><div role="group" class="player-hand card-line" aria-label="Покерная рука"></div>
+            <p class="card-game-status" aria-live="polite"></p><div role="group" class="player-hand card-line" aria-label="Покерная рука"></div>
             <button type="button" class="button gold poker-draw" hidden>Обменять карты</button>
             <details><summary>Комбинации и выплаты</summary><ul></ul></details>
           </div>
           <div id="sectors-visual" class="card-casino" hidden>
-            <p class="card-game-status"></p><div role="group" class="sector-field" aria-label="Шесть секторов"></div>
+            <p class="card-game-status"></p><div role="group" class="sector-field" aria-label="Девять секторов"></div>
             <button type="button" class="button gold sector-cash" hidden>Забрать</button>
           </div>
           <div id="plinko-visual" class="plinko-visual" hidden>
@@ -260,12 +260,13 @@
             <label id="bet-kind-wrap" hidden>Тип ставки<select id="bet-kind"></select></label>
             <label id="guess-wrap" hidden>Прогноз<select id="bet-guess"></select></label></div>
             <div class="bet-fields" id="sector-settings" hidden>
-              <label>Секторов <select id="sector-size"><option value="6">6</option><option value="12">12</option><option value="20">20</option><option value="36">36</option></select></label>
+              <label>Поле <select id="sector-size"><option value="9">3 × 3</option><option value="16">4 × 4</option><option value="25">5 × 5</option><option value="36">6 × 6</option></select></label>
               <label>Риск <select id="sector-risk"><option value="0">Низкий</option><option value="1">Средний</option><option value="2">Высокий</option></select></label>
             </div>
             <div class="bet-fields" id="plinko-settings" hidden>
               <label>Шариков <input id="plinko-count" type="number" min="1" max="1000" step="1" value="1" inputmode="numeric"></label>
               <label>Размер <select id="plinko-size"><option value="6">Маленький</option><option value="10" selected>Средний</option><option value="16">Большой</option></select></label>
+              <label>Риск <select id="plinko-risk"><option value="low">Низкий</option><option value="medium" selected>Средний</option><option value="high">Высокий</option></select></label>
               <label>Скорость падения <select id="plinko-speed">
                 <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option>
               </select></label>
@@ -514,7 +515,7 @@
           <div role="group" id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" role="button" tabindex="0">Версия игры 1.1.8</span>
+        <span id="game-version" role="button" tabindex="0">Версия игры 1.1.9</span>
       </details>
       <dialog id="test-dialog" class="panel" aria-labelledby="test-dialog-title">
         <h2 id="test-dialog-title">Тестовый режим</h2>
@@ -615,7 +616,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Версия 1.1.8</span></footer>
+  <footer><span>Парта</span><span>Версия 1.1.9</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

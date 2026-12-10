@@ -5,10 +5,19 @@ export const pokerPayouts = [
   ['Стрит', 4], ['Тройка', 3], ['Две пары', 2], ['Пара валетов или старше', 1], ['Без комбинации', 0],
 ];
 
+function blackjackScore(hand) {
+  const low = hand.reduce((sum, { rank }) => sum + (rank === 14 ? 1 : Math.min(rank, 10)), 0);
+  const soft = low <= 11 && hand.some(({ rank }) => rank === 14);
+  return { total: low + (soft ? 10 : 0), soft };
+}
+
 export function blackjackValue(hand) {
-  let total = hand.reduce((sum, { rank }) => sum + (rank === 14 ? 1 : Math.min(rank, 10)), 0);
-  if (total <= 11 && hand.some(({ rank }) => rank === 14)) total += 10;
-  return total;
+  return blackjackScore(hand).total;
+}
+
+export function dealerDraws(hand, level) {
+  const { total, soft } = blackjackScore(hand);
+  return total < (level === 0 ? 16 : 17) || (level === 2 && total === 17 && soft);
 }
 
 export function pokerRank(hand) {
@@ -52,12 +61,7 @@ export function setupBlackjack(root, finish, level = () => 1) {
 
   function stand() {
     if (ended) return;
-    function softSeventeen() {
-      const allLow = house.reduce((sum, { rank }) => sum + (rank === 14 ? 1 : Math.min(rank, 10)), 0);
-      return allLow === 7 && house.some(({ rank }) => rank === 14);
-    }
-    while (blackjackValue(house) < (level() === 0 ? 16 : 17) ||
-      (level() === 2 && blackjackValue(house) === 17 && softSeventeen())) house.push(deck.pop());
+    while (dealerDraws(house, level())) house.push(deck.pop());
     const own = blackjackValue(player);
     const other = blackjackValue(house);
     if (other > 21 || own > other) result(2, 'Победа');
@@ -102,6 +106,12 @@ export function setupPoker(root, finish) {
     return item;
   }));
 
+  function showSelection() {
+    const remaining = cards.length - held.size;
+    draw.textContent = remaining ? 'Обменять карты (' + remaining + ')' : 'Сыграть без обмена';
+    info.textContent = 'Оставлено ' + held.size + ' из ' + cards.length + ' · ' + pokerRank(cards)[0];
+  }
+
   function render() {
     hand.replaceChildren(...cards.map((card, index) => {
       const button = document.createElement('button');
@@ -111,9 +121,11 @@ export function setupPoker(root, finish) {
       button.setAttribute('aria-pressed', held.has(index));
       button.append(cardFace(card));
       button.addEventListener('click', () => {
+        if (ended) return;
         if (held.has(index)) held.delete(index);
         else held.add(index);
         button.setAttribute('aria-pressed', held.has(index));
+        showSelection();
       });
       return button;
     }));
@@ -125,7 +137,7 @@ export function setupPoker(root, finish) {
     cards = cards.map((card, index) => held.has(index) ? card : deck.pop());
     ended = true;
     const [rank, payout] = pokerRank(cards);
-    info.textContent = rank;
+    info.textContent = 'Итог: ' + rank;
     render();
     finish(payout, rank);
   });
@@ -136,7 +148,7 @@ export function setupPoker(root, finish) {
       cards = deck.splice(0, 5);
       held = new Set();
       ended = false;
-      info.textContent = 'Отметьте карты, которые хотите оставить';
+      showSelection();
       render();
     },
   };

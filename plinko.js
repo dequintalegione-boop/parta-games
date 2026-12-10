@@ -10,22 +10,31 @@ const TOP = 40;
 const BOTTOM = 367;
 const sizes = [6, 10, 16];
 
-function multipliers(rows) {
+export function plinkoMultipliers(rows, risk) {
   const half = rows / 2;
-  const raw = Array.from({ length: rows + 1 }, (_, slot) => {
-    const distance = Math.abs(slot - half);
-    return ((1 + Math.cos(Math.PI * distance / half)) / 2) ** 4;
-  });
+  const radius = Math.max(1, Math.floor(rows / 8));
+  const distances = Array.from({ length: rows + 1 }, (_, slot) => Math.abs(slot - half));
   let combinations = 1;
-  let expected = 0;
-  raw.forEach((value, slot) => {
-    expected += value * combinations / 2 ** rows;
+  const odds = distances.map((_, slot) => {
+    const probability = combinations / 2 ** rows;
     combinations *= (rows - slot) / (slot + 1);
+    return probability;
   });
+  const expectedValue = (values) => values.reduce((sum, value, slot) => sum + value * odds[slot], 0);
+  if (risk === 'low') {
+    const band = Math.floor(Math.sqrt(rows) / 1.65);
+    const bonus = distances.map((distance) => distance <= band ? 1.08 - .04 * distance / band : 0);
+    const outer = distances.map((distance) => distance > band && distance < half ? 1 : 0);
+    const partial = (.95 - expectedValue(bonus)) / expectedValue(outer);
+    return bonus.map((value, slot) => Math.round((value + outer[slot] * partial) * 100) / 100);
+  }
+  const raw = distances.map((distance) => risk === 'high' ? Number(distance === 0)
+    : distance <= radius ? .75 ** distance : 0);
+  const expected = expectedValue(raw);
   return raw.map((value) => Math.round(value * .95 / expected * 100) / 100);
 }
 
-export function setupPlinko(root, quantity, size, speed) {
+export function setupPlinko(root, quantity, size, speed, risk) {
   const canvas = root.querySelector('canvas');
   const summary = root.querySelector('.plinko-summary');
   const ctx = canvas.getContext('2d');
@@ -34,10 +43,11 @@ export function setupPlinko(root, quantity, size, speed) {
 
   function layout() {
     rows = sizes.includes(Number(size.value)) ? Number(size.value) : 10;
-    values = multipliers(rows);
+    values = plinkoMultipliers(rows, risk.value);
     slotWidth = Math.min(94, 650 / (rows + 1));
     counts = Array(rows + 1).fill(0);
-    summary.textContent = 'Максимальный множитель ' + values[rows / 2].toLocaleString('ru-RU') + '×';
+    summary.textContent = 'Секторов с выплатой: ' + values.filter(Boolean).length + ' из ' + values.length +
+      ' · Центр: ' + values[rows / 2].toLocaleString('ru-RU') + '×';
     draw([]);
   }
 
@@ -137,7 +147,6 @@ export function setupPlinko(root, quantity, size, speed) {
     const paid = Number(balls.reduce((total, ball) => total + payout(values[ball.slot]), 0n) / 100n);
     await playStake(price * count, paid);
     await recordBet('plinko', price * count, paid, { detail: count });
-    summary.textContent = 'Шариков в партии: ' + count;
     await animate(balls);
     return 'Шариков: ' + count + ' · Выплата ' + coins.format(paid) + ' монет';
   }
@@ -145,6 +154,9 @@ export function setupPlinko(root, quantity, size, speed) {
   const savedSpeed = read('plinko-speed');
   if ([...speed.options].some((option) => option.value === savedSpeed)) speed.value = savedSpeed;
   speed.addEventListener('change', () => { save('plinko-speed', speed.value); });
+  const savedRisk = read('plinko-risk');
+  if ([...risk.options].some((option) => option.value === savedRisk)) risk.value = savedRisk;
+  risk.addEventListener('change', () => { save('plinko-risk', risk.value); layout(); });
   size.addEventListener('change', layout);
   layout();
   return { play };

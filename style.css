@@ -288,14 +288,12 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
 .wager-form input { width: 120px; }
 .wager-status { color: var(--green); margin-block: 6px; font-size: .9rem; }
 .card-casino { display: grid; justify-items: center; gap: 12px; text-align: center; max-width: 100%; }
-.card-line, .sector-field { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.card-line { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .card-line .card-face { min-width: 39px; min-height: 53px; }
 .card-back { background: #d3b975; color: #233d32; }
 .card-casino .button.outline { color: #fff3d4; background: transparent; }
 .poker-card[aria-pressed=true] { outline: 2px solid #ecce80; outline-offset: 3px; }
 .card-casino ul { text-align: left; }
-.sector-field { max-width: 212px; }
-.sector-cell { min-width: 62px; font-size: 1.15rem; }
 .sector-cell.sector-open { background: #377050 !important; color: white; }
 .sector-cell.sector-stop { background: #a44a3b !important; color: white; }
 #snake-field { display: block; width: min(100%, 396px); height: auto; border-radius: 12px; }
@@ -455,8 +453,8 @@ button.domino-piece { touch-action: none; cursor: grab; }
 .coin-disk span { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; border: 7px double #946a39; border-radius: 50%; background: linear-gradient(145deg,#fae4a0,#d6a64f); color: #584224; font-size: .73rem; font-weight: 800; box-shadow: 0 12px 23px #0b1c15a8; backface-visibility: hidden; }
 .coin-disk span + span { transform: rotateY(180deg); }
 .coin-disk strong { font-size: 2.75rem; line-height: 1; }
-.sector-field { display: grid; grid-template-columns: repeat(var(--sectors-columns,3), minmax(0,1fr)); width: min(100%, 375px); max-width: none; }
-.sector-cell { min-width: 0; min-height: 36px; padding: 3px 4px; color: #faeed0; }
+.sector-field { display: grid; grid-template-columns: repeat(var(--sectors-columns, 3), minmax(0, 1fr)); gap: 6px; width: min(100%, 370px); }
+.sector-cell { aspect-ratio: 1; min-height: 0; min-width: 0; padding: 0; font-size: 1.05rem; }
 .plinko-visual { width: min(100%, 720px); text-align: center; }
 .plinko-visual canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
 .plinko-summary { margin-top: 12px; }

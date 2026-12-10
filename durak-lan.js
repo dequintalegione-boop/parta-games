@@ -166,6 +166,9 @@ export function setupNetworkDurak(room, visible) {
     wager.render();
     const own = view();
     const connected = link.connected && link.cards;
+    const turn = own?.legal.take ? 'Отбейте карту или заберите стол'
+      : own?.legal.pass ? own.legal.cards.length ? 'Подкиньте карту или нажмите «Бито»' : 'Нажмите «Бито»'
+      : own?.legal.cards.length ? 'Ваш ход: выберите карту для атаки' : 'Ход соперника';
     start.hidden = !host() || Boolean(own && !own.result);
     start.textContent = own ? 'Следующая партия' : 'Раздать карты';
     start.disabled = !connected || !wager.allow() || Boolean(own && wager.blocking());
@@ -173,7 +176,7 @@ export function setupNetworkDurak(room, visible) {
       : !link.cards ? 'Обновите приложение на обоих устройствах'
       : !own ? 'Создатель может раздать карты. До раздачи можно предложить ставку'
       : own.result ? { win: 'Победа', loss: 'Победил соперник', draw: 'Ничья' }[own.result]
-      : 'Козырь ' + own.trump + ' · В колоде: ' + own.deckCount + ' · У соперника: ' + own.otherCount;
+      : turn + ' · Козырь ' + own.trump + ' · В колоде: ' + own.deckCount + ' · У соперника: ' + own.otherCount;
     table.replaceChildren(...(own?.board ?? []).map(({ attack, defense }) => {
       const pair = document.createElement('div');
       pair.className = 'durak-pair';

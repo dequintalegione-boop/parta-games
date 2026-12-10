@@ -150,7 +150,12 @@ export function setupDurak(root, onFinish, level = () => 1) {
   function render() {
     if (!game) return;
     if (testMode && !game.result) setDiagnostic('durak', preview(game));
-    header.textContent = 'Козырь ' + game.trump + ' · В колоде: ' + game.deck.length + ' · У соперника: ' + game.hands[1].length;
+    const attacking = game.attacker === 0;
+    const hint = game.result ? { win: 'Победа', loss: 'Победил соперник', draw: 'Ничья' }[game.result]
+      : !attacking ? 'Отбейте карту или заберите стол'
+      : !game.board.length ? 'Ваш ход: выберите карту для атаки'
+      : game.hands[0].some(canAdd) ? 'Подкиньте карту того же достоинства или нажмите «Бито»' : 'Нажмите «Бито»';
+    header.textContent = hint + ' · Козырь ' + game.trump + ' · В колоде: ' + game.deck.length + ' · У соперника: ' + game.hands[1].length;
     table.replaceChildren(...game.board.map(({ attack, defense }) => {
       const pair = document.createElement('div');
       pair.className = 'durak-pair';
@@ -168,12 +173,12 @@ export function setupDurak(root, onFinish, level = () => 1) {
       return button;
     }));
     pass.hidden = Boolean(game.result || game.attacker !== 0 || !game.board.length);
-    take.hidden = Boolean(game.result || game.attacker !== 1);
+    take.hidden = Boolean(game.result || attacking || !game.board.at(-1) || game.board.at(-1).defense);
     forfeit.hidden = Boolean(game.result);
   }
 
-  pass.addEventListener('click', () => { endTurn(false); react(); render(); });
-  take.addEventListener('click', () => { endTurn(true); react(); render(); });
+  pass.addEventListener('click', () => { if (!pass.hidden) { endTurn(false); react(); render(); } });
+  take.addEventListener('click', () => { if (!take.hidden) { endTurn(true); react(); render(); } });
   forfeit.addEventListener('click', () => {
     if (!game || game.result) return;
     game.result = 'loss';

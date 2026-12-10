@@ -19,9 +19,9 @@ const byId = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const games = {
   blackjack: { name: 'Блэкджек', visual: 'blackjack-visual', action: 'Раздать карты', rules: 'Наберите больше очков, чем дилер, не переходя 21. Дилер берет до 17. Блэкджек платит ×2,5 с возвратом ставки, обычная победа — ×2' },
-  poker: { name: 'Покер', visual: 'poker-visual', action: 'Раздать карты', rules: 'Видеопокер на пяти картах. Оставьте любые карты и обменяйте остальные. Выплата начинается с пары валетов' },
-  sectors: { name: 'Шесть секторов', visual: 'sectors-visual', action: 'Начать раунд', rules: 'Размер поля и риск меняют число мин. Открывайте безопасные сектора, чтобы увеличить выплату, и забирайте монеты до попадания на мину' },
-  plinko: { name: 'Плинко', visual: 'plinko-visual', action: 'Запустить шарики', rules: 'Задайте цену шарика, их число и размер треугольника. Сектор в центре платит больше всего, крайние сектора — 0×' },
+  poker: { name: 'Покер', visual: 'poker-visual', action: 'Раздать карты', rules: 'Одиночный видеопокер. Выберите карты, которые хотите оставить, и один раз обменяйте остальные. Пара валетов или старше возвращает ставку, более сильные комбинации дают выигрыш' },
+  sectors: { name: 'Девять секторов', visual: 'sectors-visual', action: 'Начать раунд', rules: 'Размер поля и риск меняют число мин. Открывайте безопасные сектора, чтобы увеличить выплату, и забирайте монеты до попадания на мину' },
+  plinko: { name: 'Плинко', visual: 'plinko-visual', action: 'Запустить шарики', rules: 'Низкий риск дает небольшие выплаты в широкой зоне. При высоком риске платит только центральный сектор, зато его множитель выше' },
   slots: { name: 'Слоты', visual: 'slot-machine', action: 'Крутить', rules: 'Три барабана, одна линия. Пара возвращает ставку, три одинаковых символа дают выплату' },
   roulette: { name: 'Рулетка', visual: 'roulette-visual', action: 'Крутить', rules: 'Цвет и четность платят ×2. Точное число и зеленый ноль — ×36. Ноль не считается четным в рулетке' },
   dice: { name: 'Кубик', visual: 'dice-visual', action: 'Бросить кубик', rules: 'Выберите одну или несколько граней. При попадании выплата равна ставке × 6 ÷ число граней, с округлением вниз. Четность платит ×2' },
@@ -111,8 +111,9 @@ export function setupKazik(room) {
   const quantity = byId('plinko-count');
   const plinkoSize = byId('plinko-size');
   const plinkoSpeed = byId('plinko-speed');
+  const plinkoRisk = byId('plinko-risk');
   const sectorSettings = { size: byId('sector-size'), risk: byId('sector-risk') };
-  const plinko = setupPlinko(byId('plinko-visual'), quantity, plinkoSize, plinkoSpeed);
+  const plinko = setupPlinko(byId('plinko-visual'), quantity, plinkoSize, plinkoSpeed, plinkoRisk);
   function showPlinkoTotal() {
     const total = quantity.valueAsNumber * stake.valueAsNumber;
     byId('plinko-total').textContent = Number.isSafeInteger(total) && total > 0 ? 'Всего: ' + coins.format(total) + ' монет' : '';
@@ -219,7 +220,7 @@ export function setupKazik(room) {
     botLevel.refresh();
     const isPlinko = game === 'plinko';
     byId('plinko-settings').hidden = !isPlinko;
-    quantity.disabled = plinkoSize.disabled = !isPlinko || busy;
+    quantity.disabled = plinkoSize.disabled = plinkoRisk.disabled = !isPlinko || busy;
     plinkoSpeed.disabled = !isPlinko;
     byId('bet-amount-label').textContent = isPlinko ? 'Цена шарика' : 'Ставка';
     if (isPlinko) showPlinkoTotal();
