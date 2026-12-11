@@ -5,6 +5,11 @@ export const ROWS = 5;
 export const MAX_CANDY_STAKE = 1_000_000;
 export const MAX_CANDY_PAYOUT = 5_000;
 export const BONUS_TURNS = 10;
+export const CANDY_BONUSES = {
+  classic: { title: 'Классический', turns: 10, price: 75, floor: 2 },
+  deluxe: { title: 'Усиленный', turns: 15, price: 120, floor: 5 },
+};
+export const boostedCost = (stake) => Math.ceil(stake * 5 / 4);
 const MAX_TUMBLES = 36;
 const MULTIPLIERS = [2, 2, 3, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 50, 100];
 
@@ -23,14 +28,15 @@ export const CANDIES = [
 export const SCATTER = CANDIES.length;
 const NORMAL_WEIGHT = CANDIES.reduce((sum, candy) => sum + candy.weight, 0);
 
-function drawSymbol(free, rng) {
-  let draw = rng(NORMAL_WEIGHT + 25 + (free ? 18 : 0));
+function drawSymbol(free, boosted, floor, rng) {
+  const starWeight = !free && boosted ? 45 : 25;
+  let draw = rng(NORMAL_WEIGHT + starWeight + (free ? 18 : 0));
   for (const [index, candy] of CANDIES.entries()) {
     if (draw < candy.weight) return index;
     draw -= candy.weight;
   }
-  if (draw < 25) return SCATTER;
-  return -MULTIPLIERS[rng(MULTIPLIERS.length)];
+  if (draw < starWeight) return SCATTER;
+  return -Math.max(floor, MULTIPLIERS[rng(MULTIPLIERS.length)]);
 }
 
 export function collapseCandyGrid(board, removed, draw) {
@@ -55,7 +61,8 @@ export function collapseCandyGrid(board, removed, draw) {
   return { board: next, falling };
 }
 
-export function resolveCandySpin({ stake, free = false, draw = () => drawSymbol(free, randomInt) }) {
+export function resolveCandySpin({ stake, free = false, boosted = false, floor = 2,
+  rng = randomInt, draw = () => drawSymbol(free, boosted, floor, rng) }) {
   if (!Number.isSafeInteger(stake) || stake < 1 || stake > MAX_CANDY_STAKE) {
     throw new RangeError('Ставка: от 1 до 1 000 000 игровых монет');
   }

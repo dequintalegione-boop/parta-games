@@ -223,6 +223,7 @@
       <div role="group" id="kazik-games" class="kazik-games" aria-label="Игры в Казике">
         <button type="button" class="kazik-game" data-game="slots" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14m6-14v14M5.5 12h1m5 0h1m5 0h1"/></svg> Слоты</button>
         <button type="button" class="kazik-game" data-game="candy" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v7m-2-2 2 2 2-2m5-5v11m-2-2 2 2 2-2m5-9v15m-2-2 2 2 2-2"/></svg> Фруктовый каскад</button>
+        <button type="button" class="kazik-game" data-game="cases" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2M3 12h18m-10 0v3h2v-3"/></svg> Кейсы</button>
         <button type="button" class="kazik-game" data-game="roulette" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/></svg> Рулетка</button>
         <button type="button" class="kazik-game" data-game="dice" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.1m3.9 4h.1m3.9 4h.1"/></svg> Кубик</button>
         <button type="button" class="kazik-game" data-game="coin" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 5-2 2-3-2-1-4zm0 0v9"/></svg> Монетка</button>
@@ -341,6 +342,24 @@
               <small id="candy-stake-note"></small>
               <button type="submit" class="button" id="candy-spin">Крутить</button>
             </form>
+            <div class="candy-extras">
+              <label class="candy-boost"><input id="candy-boost" type="checkbox"> Больше звезд (+25% к цене)</label>
+              <p id="candy-cost-note"></p>
+              <div class="candy-auto">
+                <label for="candy-auto-count">Автопрокрутка</label>
+                <select id="candy-auto-count"><option value="5">5 ходов</option><option value="10">10 ходов</option><option value="25">25 ходов</option></select>
+                <button type="button" class="button" id="candy-auto-start">Старт</button>
+                <button type="button" class="button" id="candy-auto-stop" hidden>Стоп</button>
+              </div>
+              <button type="button" class="button" id="candy-buy">Купить бонус</button>
+            </div>
+            <dialog id="candy-buy-dialog" class="candy-dialog" aria-labelledby="candy-buy-title">
+              <h3 id="candy-buy-title">Купить бонусные ходы</h3>
+              <p>Покупка сразу спишет указанную сумму игровых монет. Выигрыш не гарантирован.</p>
+              <button type="button" class="button" id="candy-buy-classic"></button>
+              <button type="button" class="button" id="candy-buy-deluxe"></button>
+              <form method="dialog"><button class="button">Отмена</button></form>
+            </dialog>
             <div class="candy-live" role="status" aria-live="polite">
               <p id="candy-result">Звезды ✦ открывают бонус</p>
               <p id="candy-summary"></p>
@@ -351,9 +370,20 @@
           <summary>Правила и таблица выплат</summary>
           <p>8 или больше одинаковых символов в любом месте поля дают выплату. Они исчезают, а новые падают сверху. Совпадения проверяются снова, пока есть выигрышные комбинации.</p>
           <p>4 звезды ✦ открывают 10 бонусных ходов без дополнительной ставки. За 4, 5 или 6+ звезд выплата составляет ×3, ×15 или ×100. Три звезды в бонусе добавляют 5 ходов. Множители ×2–×100 складываются и умножают сумму каскадов этого хода. Без выигрышных каскадов множитель сам по себе ничего не дает.</p>
+          <p>Доплата повышает вероятность звезды на одну выпавшую клетку с 2,5% до примерно 4,4%, но не гарантирует бонус. Минимальный множитель усиленного бонуса — ×5, если он выпадет. Автопрокрутка останавливается на бонусе, при нехватке монет или уходе с экрана.</p>
           <p>Дробные выплаты округляются вниз. Максимальная выплата за ход: ×5 000. За один ход показывается не более 37 выигрышных каскадов. Вывод и покупки за реальные деньги не предусмотрены.</p>
           <table><thead><tr><th scope="col">Символ</th><th scope="col">8–9</th><th scope="col">10–11</th><th scope="col">12+</th></tr></thead><tbody id="candy-paytable"></tbody></table>
         </details>
+      </section>
+      <section id="cases-game" class="cases-game" aria-labelledby="cases-heading" hidden>
+        <div class="cases-header"><p>КОЛЛЕКЦИИ · ИГРОВЫЕ МОНЕТЫ</p><h2 id="cases-heading">Кейсы</h2></div>
+        <p>Купи кейс и ключ той же коллекции. При открытии оба предмета расходуются, а один случайный скин попадает в инвентарь. Любой скин можно продать игре по указанной цене. Реальные деньги и Steam не используются.</p>
+        <div id="cases-shop" class="cases-shop" aria-label="Магазин кейсов"></div>
+        <div id="cases-drop" class="cases-drop" hidden></div>
+        <p id="cases-status" role="status" aria-live="polite"></p>
+        <div class="cases-inventory-title"><h3>Инвентарь</h3><span id="cases-count">0 / 100</span></div>
+        <p id="cases-empty">Пока пусто. Открой кейс, чтобы получить первый скин.</p>
+        <ul id="cases-inventory" class="cases-inventory"></ul>
       </section>
       <section id="binary-options" aria-labelledby="binary-heading" hidden>
         <div class="binary-heading">

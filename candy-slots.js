@@ -1,7 +1,7 @@
-import { CANDIES, COLUMNS, MAX_CANDY_STAKE, ROWS, SCATTER } from './candy-engine.js';
+import { boostedCost, CANDIES, CANDY_BONUSES, COLUMNS, MAX_CANDY_STAKE, ROWS, SCATTER } from './candy-engine.js';
 import { reducedMotion } from './casino-visuals.js';
 import { recordGame, recordBet } from './profile.js';
-import { balance, candyBonus, coins, playCandy, validStake } from './wallet.js';
+import { balance, buyCandyBonus, candyBonus, coins, playCandy, validStake } from './wallet.js';
 
 const byId = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -18,7 +18,25 @@ export function setupCandySlots() {
   const result = byId('candy-result');
   const badge = byId('candy-mode');
   const stakeNote = byId('candy-stake-note');
+  const boost = byId('candy-boost');
+  const autoCount = byId('candy-auto-count');
+  const start = byId('candy-auto-start');
+  const stop = byId('candy-auto-stop');
+  const buy = byId('candy-buy');
+  const dialog = byId('candy-buy-dialog');
+  const offers = { classic: byId('candy-buy-classic'), deluxe: byId('candy-buy-deluxe') };
   let busy = false;
+  let auto = null;
+  let purchaseStake = null;
+  const validAmount = (n) => validStake(n) && n <= MAX_CANDY_STAKE;
+  const currentCost = () => validAmount(stake.valueAsNumber)
+    ? (boost.checked ? boostedCost(stake.valueAsNumber) : stake.valueAsNumber) : NaN;
+
+  function stopAuto() {
+    if (!auto) return;
+    auto = null;
+    refresh();
+  }
 
   function draw(board, drops = []) {
     const falling = new Map(drops.map(({ to, rows }) => [to, rows]));
@@ -37,10 +55,17 @@ export function setupCandySlots() {
   function refresh() {
     const bonus = candyBonus();
     panel.classList.toggle('candy-bonus', !!bonus);
-    badge.textContent = bonus ? 'Бонус · осталось ' + bonus.left : 'Обычная игра';
+    badge.textContent = bonus ? (bonus.tier === 'deluxe' ? 'Усиленный бонус' : 'Бонус') + ' · осталось ' + bonus.left : 'Обычная игра';
     stakeNote.textContent = bonus ? 'Ставка бонуса: ' + coinText(bonus.stake) : 'Баланс: ' + coinText(balance());
-    stake.disabled = busy || !!bonus;
-    button.disabled = busy;
+    stake.disabled = boost.disabled = busy || !!bonus || !!auto;
+    button.disabled = busy || !!auto;
+    autoCount.disabled = start.disabled = busy || !!bonus || !!auto;
+    buy.disabled = busy || !!bonus || !!auto || !validAmount(stake.valueAsNumber);
+    stop.hidden = !auto;
+    stop.textContent = auto ? 'Стоп · ' + auto.left : 'Стоп';
+    const cost = currentCost();
+    byId('candy-cost-note').textContent = bonus ? 'Бонусный ход ничего не списывает'
+      : Number.isFinite(cost) ? 'Цена хода: ' + coinText(cost) : 'Укажи размер ставки';
     button.textContent = bonus ? 'Бонусный ход' : 'Крутить';
     form.setAttribute('aria-busy', String(busy));
   }
@@ -54,22 +79,22 @@ export function setupCandySlots() {
     candy.pay.forEach((value) => { row.insertCell().textContent = '×' + (value / 100).toLocaleString('ru-RU'); });
   }
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (busy) return;
+  async function spinOnce(fromAuto = false) {
+    if (busy || (fromAuto ? !auto : !!auto)) return false;
     const bonus = candyBonus();
     const amount = stake.valueAsNumber;
-    if (!bonus && (!validStake(amount) || amount > MAX_CANDY_STAKE || amount > balance())) {
+    if (fromAuto && bonus) return false;
+    if (!bonus && (!validAmount(amount) || currentCost() > balance())) {
       result.textContent = !validStake(amount) || amount > MAX_CANDY_STAKE
         ? 'Укажи целую ставку от 1 до 1 000 000' : 'На балансе недостаточно монет';
-      return;
+      return false;
     }
     busy = true;
     summary.textContent = '';
     result.textContent = 'Символы падают…';
     refresh();
     try {
-      const spin = await playCandy(amount, bonus);
+      const spin = await playCandy(amount, bonus, boost.checked);
       const animate = !reducedMotion() && !panel.hidden;
       for (const [i, frame] of spin.frames.entries()) {
         draw(frame.board, animate ? frame.falling : []);
@@ -94,20 +119,68 @@ export function setupCandySlots() {
       // The wallet is already settled, so a history failure must not make the spin look unpaid.
       const saved = spin.free
         ? recordGame({ game: 'candy', result: spin.payout ? 'win' : 'loss', detail: 'Бонусный ход', payout: spin.payout })
-        : recordBet('candy', spin.stake, spin.payout, { detail: 'Каскадов: ' + cascades });
+        : recordBet('candy', spin.cost, spin.payout, { detail: 'Каскадов: ' + cascades });
       void Promise.resolve(saved).catch(() => {});
+      return !spin.bonusTurns;
     } catch (error) {
       result.textContent = error.message || 'Не удалось сохранить ход';
+      return false;
     } finally {
       busy = false;
       refresh();
     }
+  }
+  form.addEventListener('submit', (event) => { event.preventDefault(); void spinOnce(); });
+  stake.addEventListener('input', refresh);
+  boost.addEventListener('change', refresh);
+  stop.addEventListener('click', stopAuto);
+  window.addEventListener('hashchange', () => { if (location.hash !== '#kazik') stopAuto(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAuto(); });
+  start.addEventListener('click', async () => {
+    const count = Number(autoCount.value);
+    if (start.disabled || auto || ![5, 10, 25].includes(count)) return;
+    const run = { left: count };
+    auto = run;
+    refresh();
+    try {
+      while (auto === run && run.left > 0 && !panel.hidden && !document.hidden && location.hash === '#kazik') {
+        run.left--;
+        if (!await spinOnce(true) || auto !== run || !run.left) break;
+        await wait(550);
+      }
+    } finally { if (auto === run) stopAuto(); }
+  });
+
+  buy.addEventListener('click', () => {
+    if (buy.disabled) return;
+    purchaseStake = stake.valueAsNumber;
+    for (const [tier, offer] of Object.entries(CANDY_BONUSES)) {
+      const cost = purchaseStake * offer.price;
+      offers[tier].textContent = offer.title + ': ' + offer.turns + ' ходов • ' + coinText(cost);
+      offers[tier].disabled = cost > balance();
+    }
+    dialog.showModal();
+  });
+  for (const [tier, offer] of Object.entries(offers)) offer.addEventListener('click', async () => {
+    if (busy || !dialog.open || offer.disabled) return;
+    dialog.close();
+    busy = true;
+    refresh();
+    try {
+      const purchased = await buyCandyBonus(purchaseStake, tier);
+      summary.textContent = 'Бонус открыт: ' + purchased.left + ' ходов, каждый без дополнительного списания';
+      result.textContent = 'Списано: ' + coinText(purchased.cost);
+      void Promise.resolve(recordGame({ game: 'candy', result: 'end', stake: purchased.cost, detail: 'Покупка бонуса' })).catch(() => {});
+    } catch (error) {
+      result.textContent = error.message || 'Бонус не куплен';
+    } finally { busy = false; refresh(); }
   });
 
   window.addEventListener('parta-wallet', () => { if (!panel.hidden && !busy) refresh(); });
   draw(Array.from({ length: ROWS * COLUMNS }, (_, i) => (i * 4 + Math.floor(i / COLUMNS)) % CANDIES.length));
   return { show(visible) {
     panel.hidden = !visible;
+    if (!visible) stopAuto();
     if (visible && !busy) refresh();
   } };
 }

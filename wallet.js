@@ -1,4 +1,5 @@
-import { MAX_CANDY_STAKE, resolveCandySpin } from './candy-engine.js';
+import { CASES, caseSkin, rollSkin } from './cases-engine.js';
+import { boostedCost, CANDY_BONUSES, MAX_CANDY_STAKE, resolveCandySpin } from './candy-engine.js';
 import { testMode } from './test-state.js';
 import { earlyOptionResult, MAX_OPEN_OPTIONS, OPTION_DURATIONS, OPTION_MARKETS, optionQuote, optionResult, optionWinPayout } from './binary-market.js';
 
@@ -167,25 +168,90 @@ export function candyBonus() {
   try { return load().candyBonus ?? null; } catch { return null; }
 }
 
-export function playCandy(stake, expectedBonus) {
+export function buyCandyBonus(stake, tier) {
+  return update((wallet) => {
+    if (!Object.hasOwn(CANDY_BONUSES, tier)) throw new Error('Неизвестный бонус');
+    if (wallet.candyBonus) throw new Error('Сначала завершите текущий бонус');
+    if (!validStake(stake) || stake > MAX_CANDY_STAKE) throw new Error('Проверьте размер ставки');
+    const offer = CANDY_BONUSES[tier], cost = stake * offer.price;
+    checkStake(wallet, cost);
+    wallet.balance -= cost;
+    wallet.candyBonus = { id: crypto.randomUUID(), stake, left: offer.turns, total: 0, tier };
+    return { ...wallet.candyBonus, cost };
+  });
+}
+export function playCandy(stake, expectedBonus, boosted = false) {
   return update((wallet) => {
     const bonus = wallet.candyBonus ?? null;
     if ((bonus?.id ?? null) !== (expectedBonus?.id ?? null) || bonus?.left !== expectedBonus?.left) {
       throw new Error('В другой вкладке уже сыграли. Проверьте остаток бонусных ходов');
     }
     const amount = bonus?.stake ?? stake;
+    const cost = bonus ? 0 : (boosted ? boostedCost(amount) : amount);
     if (!bonus) {
-      checkStake(wallet, amount);
+      checkStake(wallet, cost);
       if (amount > MAX_CANDY_STAKE) throw new Error('Максимум 1 000 000 игровых монет за ход');
     }
-    const outcome = resolveCandySpin({ stake: amount, free: Boolean(bonus) });
-    wallet.balance = checkedBalance(wallet.balance - (bonus ? 0 : amount) + outcome.payout);
+    const outcome = resolveCandySpin({ stake: amount, free: Boolean(bonus), boosted, floor: bonus?.tier === 'deluxe' ? 5 : 2 });
+    wallet.balance = checkedBalance(wallet.balance - cost + outcome.payout);
     const left = Math.min(100, (bonus ? bonus.left - 1 : 0) + outcome.bonusTurns);
     const total = checkedBalance((bonus?.total ?? 0) + (bonus ? outcome.payout : 0));
     wallet.candyBonus = left ? {
-      id: bonus?.id ?? crypto.randomUUID(), stake: amount, left, total,
+      id: bonus?.id ?? crypto.randomUUID(), stake: amount, left, total, tier: bonus?.tier ?? 'classic',
     } : null;
-    return { ...outcome, stake: amount, free: Boolean(bonus), left, total, bonusEnded: Boolean(bonus) && !left };
+    return { ...outcome, stake: amount, cost, free: Boolean(bonus), left, total, bonusEnded: Boolean(bonus) && !left };
+  });
+}
+
+function emptyCases() { return { boxes: {}, keys: {}, skins: [] }; }
+export function casesInventory() {
+  try { return load().cases ?? emptyCases(); } catch { return emptyCases(); }
+}
+
+function caseOffer(box) {
+  if (!Object.hasOwn(CASES, box)) throw new Error('Неизвестный кейс');
+  return CASES[box];
+}
+
+export function buyCaseAsset(box, kind) {
+  return update((wallet) => {
+    const offer = caseOffer(box);
+    if (kind !== 'case' && kind !== 'key') throw new Error('Неизвестный предмет');
+    const bag = wallet.cases ??= emptyCases();
+    const counts = kind === 'case' ? bag.boxes : bag.keys;
+    if ((counts[box] ?? 0) >= 99) throw new Error('Лимит: 99 предметов одного вида');
+    const cost = kind === 'case' ? offer.price : offer.key;
+    checkStake(wallet, cost);
+    counts[box] = (counts[box] ?? 0) + 1;
+    wallet.balance -= cost;
+    return cost;
+  });
+}
+
+export function openCase(box) {
+  return update((wallet) => {
+    caseOffer(box);
+    const bag = wallet.cases ??= emptyCases();
+    if (!(bag.boxes[box] > 0) || !(bag.keys[box] > 0)) throw new Error('Нужны кейс и подходящий ключ');
+    if (bag.skins.length >= 100) throw new Error('Инвентарь заполнен: продайте один скин');
+    const item = { ...rollSkin(box), id: crypto.randomUUID() };
+    bag.boxes[box]--;
+    bag.keys[box]--;
+    bag.skins.unshift(item);
+    return item;
+  });
+}
+
+export function sellCaseSkin(id) {
+  return update((wallet) => {
+    const bag = wallet.cases ??= emptyCases();
+    const index = bag.skins.findIndex((item) => item.id === id);
+    if (index < 0) throw new Error('Этот скин уже продан или не найден');
+    const skin = caseSkin(bag.skins[index]);
+    if (!skin) throw new Error('Не удалось определить цену скина');
+    wallet.balance = checkedBalance(wallet.balance + skin.value);
+    bag.skins.splice(index, 1);
+    return skin;
   });
 }
 
