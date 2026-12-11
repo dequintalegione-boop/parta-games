@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASES, caseSkin, RARITIES, rollSkin } from '../cases-engine.js';
+import { buildCaseReel, CASES, caseSkin, RARITIES, rollSkin } from '../cases-engine.js';
 import { balance, buyCaseAsset, casesInventory, openCase, sellCaseSkin } from '../wallet.js';
 
 test('rarity probabilities sum to 100%; an item always belongs to its case', () => {
@@ -39,4 +39,14 @@ test('wallet charges each purchase once; a wrong key cannot open a case', async 
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   assert.equal(balance(), before + caseSkin(item).value);
   assert.equal(casesInventory().skins.length, 0);
+});
+
+test('the marked reel card is exactly the skin already awarded by the wallet', () => {
+  const winner = { ...rollSkin('prism', (limit) => limit - 1), id: 'existing-drop' };
+  const filler = (box) => ({ box, rarity: 0, wear: 0, variant: 0 });
+  const { items, target } = buildCaseReel(winner, filler);
+  assert.equal(items.length, 28);
+  assert.equal(items[target], winner);
+  assert.equal(items.filter((item) => item.id === winner.id).length, 1);
+  assert.ok(items.slice(target + 1).length >= 2);
 });

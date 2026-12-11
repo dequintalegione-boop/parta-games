@@ -632,3 +632,19 @@ button.domino-piece { touch-action: none; cursor: grab; }
 .cases-gem { display: grid; place-items: center; width: 35px; height: 35px; color: #fff; }
 .cases-item[data-pattern="1"] .cases-gem, .cases-drop[data-pattern="1"] { background: repeating-linear-gradient(45deg, #0005 0 3px, transparent 3px 8px), var(--swatch); }
 @media (prefers-reduced-motion: reduce) { .cases-drop.cases-reveal { animation: none; } }
+
+.cases-reel { position: relative; overflow: hidden; min-height: 114px; margin-top: 12px; border: 1px solid #536579; border-radius: 12px; background: #101927; }
+.cases-reel::after { content: ''; pointer-events: none; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, #101927e8, transparent 19%, transparent 81%, #101927e8); }
+.cases-reel-pointer { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); background: #ffe192; box-shadow: 0 0 10px #ffe19299; z-index: 2; pointer-events: none; }
+.cases-reel-pointer::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #ffe192; }
+.cases-reel-track { position: absolute; top: 10px; left: 50%; display: flex; width: max-content; gap: 8px; }
+.cases-reel-track > .cases-reel-card { flex: 0 0 126px; box-sizing: border-box; height: 92px; border: 1px solid var(--swatch); border-radius: 9px; background: color-mix(in srgb, var(--swatch) 18%, #1c2837); color: #f3f6fa; padding: 8px; display: grid; align-content: center; gap: 4px; text-align: center; font-size: .79rem; line-height: 1.15; }
+.cases-reel-card span { font-size: 1.1rem; color: var(--swatch); }
+.cases-reel-card small { color: #d3dded; }
+.cases-reel-card.cases-winner { border: 2px solid #ffe192; box-shadow: inset 0 0 16px #ffe19235; }
+
+.cases-card .cases-actions .button, .cases-item .button { background: #294660; color: #f3f8ff; border-color: #87a7c7; }
+.cases-card .cases-actions .button:hover:not(:disabled), .cases-item .button:hover:not(:disabled) { background: #385b7b; color: #fff; }
+.cases-card .cases-actions .button[data-action="open"]:not(:disabled) { background: #ffda87; border-color: #ffe4a8; color: #272117; }
+.cases-card .cases-actions .button[data-action="open"]:hover:not(:disabled) { background: #ffe8ad; }
+.cases-card .cases-actions .button:disabled, .cases-item .button:disabled { background: #253140; border-color: #536579; color: #a7b5c6; opacity: 1; cursor: default; }

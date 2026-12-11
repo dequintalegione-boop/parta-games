@@ -47,3 +47,10 @@ export function rollSkin(box, rng = randomInt) {
   if (!Object.hasOwn(CASES, box)) throw new Error('Неизвестный кейс');
   return { box, rarity: weightedIndex(RARITIES, rng), variant: rng(2), wear: weightedIndex(WEAR, rng) };
 }
+
+export function buildCaseReel(winner, draw = rollSkin) {
+  // The animation is presentation only: it never changes the already awarded skin.
+  const target = 22;
+  const items = Array.from({ length: 28 }, (_, i) => i === target ? winner : draw(winner.box));
+  return { items, target };
+}

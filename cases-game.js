@@ -1,4 +1,4 @@
-import { CASES, caseSkin, RARITIES } from './cases-engine.js';
+import { buildCaseReel, CASES, caseSkin, RARITIES } from './cases-engine.js';
 import { balance, buyCaseAsset, casesInventory, coins, openCase, sellCaseSkin } from './wallet.js';
 
 const byId = (id) => document.getElementById(id);
@@ -18,10 +18,12 @@ export function setupCasesGame() {
   const inventory = byId('cases-inventory');
   const status = byId('cases-status');
   const drop = byId('cases-drop');
+  const reel = byId('cases-reel');
+  const reelTrack = byId('cases-reel-track');
   let busy = false;
 
   function action(label, type, data, disabled = false) {
-    const btn = make('button', label, 'button outline');
+    const btn = make('button', label, 'button');
     btn.type = 'button';
     btn.dataset.action = type;
     btn.dataset.key = data;
@@ -32,6 +34,33 @@ export function setupCasesGame() {
     node.style.setProperty('--swatch', color);
     node.dataset.pattern = String(variant);
     return node;
+  }
+
+  async function spinReel(winner) {
+    const { items, target } = buildCaseReel(winner);
+    const cards = items.map((item) => {
+      const skin = caseSkin(item);
+      const card = skinStyle(make('div', '', 'cases-reel-card'), skin.color, item.variant);
+      card.append(make('span', '◆'), make('strong', skin.name), make('small', skin.rarity));
+      return card;
+    });
+    try {
+      reelTrack.replaceChildren(...cards);
+      reel.hidden = false;
+      const center = (card) => card.offsetLeft + card.offsetWidth / 2;
+      const from = 'translateX(' + -center(cards[0]) + 'px)';
+      const to = 'translateX(' + -center(cards[target]) + 'px)';
+      reelTrack.style.transform = to;
+      if (!root.hidden && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches && reelTrack.animate) {
+        const motion = reelTrack.animate([{ transform: from }, { transform: to }],
+          { duration: 2550, easing: 'cubic-bezier(.12,.65,.16,1)' });
+        try { await motion.finished; } catch { /* The settled result is already saved. */ }
+      }
+      cards[target].classList.add('cases-winner');
+    } catch {
+      // A rendering problem must not hide a successful wallet transaction.
+      reel.hidden = true;
+    }
   }
   function refresh(restore = document.activeElement) {
     const bag = casesInventory();
@@ -89,6 +118,10 @@ export function setupCasesGame() {
       } else if (move === 'open') {
         const item = await openCase(key);
         const skin = caseSkin(item);
+        status.textContent = 'Кейс открывается…';
+        drop.hidden = true;
+        refresh(btn);
+        await spinReel(item);
         drop.classList.remove('cases-reveal');
         void drop.offsetWidth;
         skinStyle(drop, skin.color, item.variant);
