@@ -1,4 +1,5 @@
 import { testMode } from './test-state.js';
+import { earlyOptionResult, MAX_OPEN_OPTIONS, OPTION_DURATIONS, OPTION_MARKETS, optionQuote, optionResult, optionWinPayout } from './binary-market.js';
 
 const PERSONAL_WALLET = 'parta:kazik-wallet';
 const LEGACY_TEST_WALLET = 'parta:test-wallet';
@@ -80,6 +81,79 @@ export function validStake(amount) {
 export function refillEmptyBalance() {
   return update((wallet) => {
     if (wallet.balance === 0) wallet.balance = 100;
+  });
+}
+
+export function optionActivity() {
+  try { return load().options ?? { active: [], history: [] }; }
+  catch { return { active: [], history: [] }; }
+}
+
+export function initializeOptions() {
+  return update((wallet) => {
+    wallet.options ??= { seed: crypto.getRandomValues(new Uint32Array(1))[0], active: [], history: [] };
+  });
+}
+
+export function openOption({ market, direction, duration, stake }) {
+  if (!Object.hasOwn(OPTION_MARKETS, market) || !['up', 'down'].includes(direction) ||
+      !OPTION_DURATIONS.includes(duration)) return Promise.reject(new Error('Проверьте параметры сделки'));
+  return update((wallet) => {
+    const activity = wallet.options;
+    if (!activity) throw new Error('График еще загружается');
+    if (activity.active.length >= MAX_OPEN_OPTIONS) throw new Error('Доступно до 12 открытых сделок');
+    checkStake(wallet, stake);
+    const profit = OPTION_MARKETS[market].profit;
+    const payout = checkedBalance(optionWinPayout(stake, profit));
+    checkedBalance(wallet.balance - stake + payout);
+    const opened = Date.now();
+    const order = { id: 'option:' + crypto.randomUUID(), market, direction, stake, profit, opened,
+      expires: opened + duration * 1000, entry: optionQuote(market, activity.seed, Math.floor(opened / 1000)) };
+    wallet.balance -= stake;
+    activity.active.push(order);
+    return order;
+  });
+}
+
+function saveOptionHistory(activity, finished) {
+  activity.history = [...finished, ...activity.history].sort((a, b) => b.closed - a.closed).slice(0, 40);
+}
+
+export function settleOptions(now) {
+  return update((wallet) => {
+    const activity = wallet.options;
+    if (!activity) return [];
+    const finished = [];
+    const remaining = [];
+    for (const option of activity.active) {
+      if (option.expires > now) {
+        remaining.push(option);
+        continue;
+      }
+      const result = optionResult(option, activity.seed);
+      wallet.balance = checkedBalance(wallet.balance + result.payout);
+      finished.push({ ...option, ...result, closed: option.expires });
+    }
+    activity.active = remaining;
+    saveOptionHistory(activity, finished);
+    return finished;
+  });
+}
+
+export function sellOption(id, expectedPayout) {
+  return update((wallet) => {
+    const activity = wallet.options;
+    const index = activity?.active.findIndex((option) => option.id === id) ?? -1;
+    if (index < 0) throw new Error('Сделка уже закрыта');
+    const now = Date.now();
+    const option = activity.active[index];
+    if (now >= option.expires) throw new Error('Время сделки истекло');
+    const finished = { ...option, ...earlyOptionResult(option, activity.seed, now) };
+    if (finished.payout !== expectedPayout) throw new Error('Цена изменилась. Проверьте сумму досрочной выплаты');
+    wallet.balance = checkedBalance(wallet.balance + finished.payout);
+    activity.active.splice(index, 1);
+    saveOptionHistory(activity, [finished]);
+    return finished;
   });
 }
 

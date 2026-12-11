@@ -189,8 +189,9 @@
         <button type="button" class="kazik-game" data-game="poker" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16l-2 5H6zm2-3 3-3 3 2 3-2 3 3"/></svg> Покер</button>
         <button type="button" class="kazik-game" data-game="sectors" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zm5 0v16m6-16v16M4 9h16M4 15h16"/></svg> Девять секторов</button>
         <button type="button" class="kazik-game" data-game="plinko" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h.1M9 8h.1m6 0h.1M6 13h.1m6 0h.1m6 0h.1M3 19h18"/></svg> Плинко</button>
+        <button type="button" class="kazik-game" data-game="binary" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v5m0 4v5m7-16v3m0 4v5m7-7v4m0 4v5M3 10h4v4H3zm7-4h4v4h-4zm7 6h4v4h-4z"/></svg> Бинарные опционы</button>
       </div>
-      <div class="kazik-table">
+      <div class="kazik-table" id="casino-standard">
         <div class="kazik-stage">
           <div role="group" id="slot-machine" class="slot-machine" aria-label="Барабаны">
             <div class="slot-window"><div class="slot-reel"></div><div class="slot-reel"></div><div class="slot-reel"></div></div>
@@ -280,6 +281,63 @@
           <details id="slot-payouts"><summary>Выплаты за три символа</summary><ul id="payout-list"></ul></details>
         </div>
       </div>
+      <section id="binary-options" aria-labelledby="binary-heading" hidden>
+        <div class="binary-heading">
+          <div><h2 id="binary-heading">Бинарные опционы</h2><p>Симулятор случайных котировок · игровые монеты</p></div>
+          <div class="binary-heading-actions">
+            <span id="option-full-balance" hidden></span>
+            <div class="binary-markets" role="group" aria-label="Рынок">
+              <button type="button" data-market="quartz" aria-pressed="true">Кварц <span>+80%</span></button>
+              <button type="button" data-market="beacon" aria-pressed="false">Маяк <span>+75%</span></button>
+              <button type="button" data-market="orbit" aria-pressed="false">Орбита <span>+85%</span></button>
+            </div>
+            <button type="button" class="button outline" id="option-fullscreen" aria-pressed="false">На весь экран</button>
+          </div>
+        </div>
+        <div class="binary-terminal">
+          <div class="binary-plot">
+            <div class="binary-quote-row">
+              <div><span id="option-market-name">Кварц</span><strong id="option-quote">—</strong><span id="option-change"></span></div>
+              <div class="binary-chart-controls">
+                <label>График<select id="option-chart-type"><option value="candles">Свечи</option><option value="line">Линия</option></select></label>
+                <label>Масштаб<select id="option-range"><option value="60">1 мин</option><option value="180">3 мин</option><option value="300">5 мин</option></select></label>
+                <label class="binary-average"><input type="checkbox" id="option-average"> Средняя</label>
+              </div>
+            </div>
+            <canvas id="option-chart" width="720" height="320" role="img" aria-label="График случайных котировок с отметками открытых сделок"></canvas>
+          </div>
+          <form id="option-form" class="binary-ticket">
+            <h3>Новая сделка</h3>
+            <label>Срок сделки<select id="option-duration"></select></label>
+            <label>Ставка в монетах<input id="option-stake" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
+            <div id="option-shortcuts"></div>
+            <div class="binary-estimate"><span>Выплата за верный прогноз</span><output id="option-estimate">—</output></div>
+            <div class="binary-directions">
+              <button type="submit" class="button binary-up" value="up">↑ Выше</button>
+              <button type="submit" class="button binary-down" value="down">↓ Ниже</button>
+            </div>
+            <p id="option-status" role="status"></p>
+          </form>
+        </div>
+        <section class="binary-ledger" aria-labelledby="option-ledger-heading">
+          <div class="binary-ledger-head">
+            <h3 id="option-ledger-heading">Мои сделки</h3>
+            <span id="option-stats"></span>
+          </div>
+          <div class="binary-filters" role="group" aria-label="Список сделок">
+            <button type="button" data-option-view="active" aria-pressed="true">Открытые <span id="option-open-count">0</span></button>
+            <button type="button" data-option-view="history" aria-pressed="false">История</button>
+          </div>
+          <p id="option-empty">Открытых сделок пока нет</p>
+          <div class="binary-order-scroll" hidden>
+            <table class="binary-orders">
+              <thead><tr><th scope="col">Рынок</th><th scope="col">Ставка</th><th scope="col">Открытие</th><th scope="col" id="option-close-label">Текущая</th><th scope="col" id="option-time-label">До конца</th><th scope="col" id="option-payout-label">Действие</th></tr></thead>
+              <tbody id="option-orders"></tbody>
+            </table>
+          </div>
+        </section>
+        <details class="binary-help"><summary>Правила и расчет выплат</summary><p>Выберите срок и спрогнозируйте, будет ли котировка выше или ниже цены открытия. Верный прогноз возвращает ставку и начисляет прибыль по ставке выбранного рынка. При равной цене ставка возвращается, при неверном прогнозе сгорает. Открытую сделку можно закрыть раньше, приняв предложенную выплату. Она зависит от изменения котировки и оставшегося времени. Выплаты округляются вниз до целой монеты. Сделки продолжают идти после выхода из игры, а приложение рассчитывает их при следующем запуске.</p></details>
+      </section>
       <div id="durak-lan-wager"></div>
       <div id="admin-kazik"></div>
       <div id="transfer-kazik"></div>
@@ -515,7 +573,7 @@
           <div role="group" id="test-fleet" class="field fleet" aria-label="Тренировочное поле"></div>
           <button id="test-disable" type="button" class="button outline">Выключить тестовый режим</button>
         </div>
-        <span id="game-version" role="button" tabindex="0">Версия игры 1.1.9</span>
+        <span id="game-version" role="button" tabindex="0">Версия игры 1.1.10</span>
       </details>
       <dialog id="test-dialog" class="panel" aria-labelledby="test-dialog-title">
         <h2 id="test-dialog-title">Тестовый режим</h2>
@@ -616,7 +674,7 @@
       <p id="room-admin-event" role="status"></p>
     </section>
   </template>
-  <footer><span>Парта</span><span>Версия 1.1.9</span></footer>
+  <footer><span>Парта</span><span>Версия 1.1.10</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
