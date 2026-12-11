@@ -98,6 +98,15 @@ theme.addEventListener('change', () => {
   save('theme', theme.value);
   document.documentElement.dataset.theme = theme.value;
 });
+byId('copy-parta-link').addEventListener('click', async () => {
+  const link = new URL('./', location.href).href;
+  try {
+    await navigator.clipboard.writeText(link);
+    byId('share-parta-status').textContent = 'Ссылка скопирована';
+  } catch {
+    byId('share-parta-status').textContent = link;
+  }
+});
 window.addEventListener('hashchange', navigate);
 window.addEventListener('parta-kazik-game', ({ detail }) => {
   const title = casinoTitles.get(detail);

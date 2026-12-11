@@ -193,15 +193,42 @@ textarea { width: min(100%, 660px); padding: 10px; color: var(--ink); border: 1p
   .topbar-inner { flex-wrap: wrap; height: auto; min-height: 61px; padding-block: 8px; }
   nav a { padding-inline: 5px; }
 }
-.chat-panel { margin-block: 14px; }
-.chat-log { display: grid; gap: 7px; list-style: none; padding: 0; max-height: 260px; overflow-y: auto; margin: 0 0 10px; }
+.about-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.about-grid .panel { margin: 0; }
+.about-grid p, .about-grid li { line-height: 1.55; }
+.about-grid p + p { margin-top: 9px; }
+.about-grid .button { margin-top: 12px; }
+.about-intro { background: #edf2e4; }
+.about-join { grid-column: 1 / -1; }
+.about-join-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 15px; }
+.about-join-methods > div { background: var(--field-bg); border: 1px solid var(--line); padding: 14px; border-radius: 12px; }
+.about-join-methods ol { padding-left: 21px; margin: 0; }
+.about-join-methods li + li { margin-top: 6px; }
+#share-parta-status { overflow-wrap: anywhere; }
+.player-name-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 14px; }
+.player-name-form label { display: grid; gap: 5px; font-size: .88rem; }
+.player-name-form input, .chat-form input { width: 100%; min-height: 44px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--field-bg); }
+.player-name-form p { flex-basis: 100%; }
+#chat-widget { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 40; display: grid; justify-items: end; gap: 8px; pointer-events: none; }
+#chat-widget > * { pointer-events: auto; }
+#chat-toggle { display: grid; place-items: center; position: relative; width: 49px; height: 49px; border: 1px solid #e1eee0; border-radius: 50%; background: #245241; color: #fff; box-shadow: 0 5px 16px #132f2850; }
+#chat-toggle svg { width: 25px; height: 25px; }
+#chat-toggle:hover, #chat-toggle[aria-expanded=true] { background: #376851; }
+#chat-toggle[data-unread] { border-color: #ffe4a0; box-shadow: 0 0 0 4px #ebc36480, 0 5px 18px #132f2858; }
+#chat-unread { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 20px; padding-inline: 3px; background: #ffdd89; color: #452b12; font-size: .69rem; font-weight: 850; line-height: 20px; }
+.chat-panel { margin: 0; width: min(345px, calc(100vw - 28px)); max-height: calc(100dvh - 82px); overflow: auto; padding: 14px; box-shadow: 0 9px 32px #152f3040; }
+.chat-header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 10px; }
+.chat-header h2 { font-size: 1.22rem; margin-bottom: 4px; }
+.chat-header p { overflow-wrap: anywhere; }
+#chat-close { font-size: 1.3rem; padding: 3px 9px; min-height: 34px; }
+.chat-log { display: grid; gap: 7px; list-style: none; padding: 0 3px 0 0; max-height: min(260px, 42dvh); overflow-y: auto; margin: 0 0 10px; }
 .chat-log li { background: #edf2eb; border-radius: 9px; padding: 6px 10px; justify-self: start; max-width: 90%; overflow-wrap: anywhere; }
 .chat-log li.chat-own { justify-self: end; background: #deeddf; }
 .chat-log strong, .chat-log time { font-size: .73rem; color: var(--muted); }
 .chat-log time { margin-left: 8px; }
 .chat-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-.chat-form label { flex: 1 1 180px; display: grid; gap: 4px; font-size: .85rem; }
-.chat-form input { width: 100%; min-height: 44px; padding: 7px 10px; border: 1px solid #b7c8b9; border-radius: 8px; background: #fbfcf8; }
+.chat-form label { flex: 1 1 120px; min-width: 0; display: grid; gap: 4px; font-size: .85rem; }
+@media (max-width: 700px) { .about-grid, .about-join-methods { grid-template-columns: minmax(0, 1fr); } }
 .durak-visual { position: relative; width: min(100%, 480px); text-align: center; display: grid; justify-items: center; gap: 12px; }
 .durak-info { font-size: .86rem; }
 .durak-table, .durak-hand { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; min-height: 47px; }

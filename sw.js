@@ -1,4 +1,4 @@
-const CACHE = 'parta-static-v37';
+const CACHE = 'parta-static-v38';
 const HOME = new URL('./index.html', self.location).href;
 const FILES = [
   './index.html', './style.css', './app.js', './analytics.js', './difficulty.js', './sea-bot.js', './arcade.js', './moon-flight.js', './cloud-tower.js', './tank-arena.js', './storage.js', './mines.js', './lan.js',
