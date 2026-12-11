@@ -3,11 +3,49 @@ import { setupArcade } from './arcade.js';
 const WIDTH = 800;
 const HEIGHT = 460;
 const LEFT = 97;
-const RADIUS = 13;
 const GATE_WIDTH = 46;
 const FIRST_GATE = 315;
 
 const gapCenter = (gate, time) => gate.center + (gate.moving ? Math.sin(time * gate.frequency + gate.phase) * gate.swing : 0);
+
+
+const SHIP = [[-13, -11], [17, 0], [-13, 11], [-8, 0]];
+const shipAngle = (velocity) => Math.max(-0.45, Math.min(0.7, velocity / 600));
+
+function gateShapes(gate, time) {
+  const center = gapCenter(gate, time);
+  const x = gate.x;
+  return [-1, 1].map((side) => {
+    const wall = side < 0 ? 0 : HEIGHT;
+    const edge = center + side * gate.gap / 2;
+    return [
+      [x, wall], [x, edge + 12 * side], [x + 14, edge],
+      [x + GATE_WIDTH - 9, edge + 8 * side], [x + GATE_WIDTH, wall],
+    ];
+  });
+}
+
+function fillShape(ctx, points) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Both shapes are convex here. A gap on any edge normal rules out contact.
+function shapesTouch(a, b) {
+  for (const shape of [a, b]) {
+    for (let i = 0; i < shape.length; i++) {
+      const [x1, y1] = shape[i];
+      const [x2, y2] = shape[(i + 1) % shape.length];
+      const project = ([x, y]) => (y1 - y2) * x + (x2 - x1) * y;
+      const p = a.map(project);
+      const q = b.map(project);
+      if (Math.max(...p) < Math.min(...q) || Math.max(...q) < Math.min(...p)) return false;
+    }
+  }
+  return true;
+}
 
 function makeGate(x, index, strength) {
   const stage = Math.floor(index / 4);
@@ -25,21 +63,29 @@ function create(strength = 1) {
   };
 }
 
-function step(game, input, dt) {
+export function stepMoonFlight(game, input, dt) {
   if (input.pressed('lift')) game.velocity = -282;
   game.time += dt;
   game.velocity += 745 * dt;
   game.y += game.velocity * dt;
-  if (game.y < RADIUS || game.y > HEIGHT - RADIUS) return false;
 
+  const angle = shipAngle(game.velocity);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const hull = SHIP.map(([x, y]) => [LEFT + x * cos - y * sin, game.y + x * sin + y * cos]);
+  const left = Math.min(...hull.map(([x]) => x));
+  const right = Math.max(...hull.map(([x]) => x));
+  // The hull is concave at the tail: test two triangles, leaving the flame decorative.
+  const halves = [[hull[0], hull[1], hull[3]], [hull[1], hull[2], hull[3]]];
   const speed = [111, 132, 151][game.strength] + Math.min(game.passed, 28) * 3;
+  for (const gate of game.gates) gate.x -= speed * dt;
+
+  if (hull.some(([, y]) => y <= 0 || y >= HEIGHT)) return false;
   for (const gate of game.gates) {
-    gate.x -= speed * dt;
-    if (gate.x < LEFT + RADIUS && gate.x + GATE_WIDTH > LEFT - RADIUS) {
-      const center = gapCenter(gate, game.time);
-      if (game.y - RADIUS < center - gate.gap / 2 || game.y + RADIUS > center + gate.gap / 2) return false;
-    }
-    if (!gate.passed && gate.x + GATE_WIDTH < LEFT - RADIUS) {
+    if (gate.x > right || gate.x + GATE_WIDTH < left) continue;
+    if (gateShapes(gate, game.time).some((obstacle) => halves.some((half) => shapesTouch(half, obstacle)))) return false;
+  }
+  for (const gate of game.gates) {
+    if (!gate.passed && gate.x + GATE_WIDTH < left) {
       gate.passed = true;
       game.score += gate.moving ? 2 : 1;
       game.level = 1 + Math.floor(++game.passed / 4);
@@ -78,26 +124,19 @@ function paint(ctx, game) {
   }
 
   for (const gate of game.gates) {
-    const center = gapCenter(gate, game.time);
-    const color = gate.moving ? '#e2a56d' : '#8db7a5';
-    for (const [y, length, tip] of [[0, center - gate.gap / 2, -1], [center + gate.gap / 2, HEIGHT - center - gate.gap / 2, 1]]) {
-      const end = tip === -1 ? y + length : y;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(gate.x, tip === -1 ? y : y + length);
-      ctx.lineTo(gate.x, end + 12 * tip);
-      ctx.lineTo(gate.x + 14, end);
-      ctx.lineTo(gate.x + GATE_WIDTH - 9, end + 8 * tip);
-      ctx.lineTo(gate.x + GATE_WIDTH, tip === -1 ? y : y + length);
-      ctx.fill();
+    const shapes = gateShapes(gate, game.time);
+    shapes.forEach((shape, i) => {
+      const wall = shape[0][1], edge = shape[2][1];
+      ctx.fillStyle = gate.moving ? '#e2a56d' : '#8db7a5';
+      fillShape(ctx, shape);
       ctx.fillStyle = '#19294438';
-      ctx.fillRect(gate.x + 18, y + (tip === 1 ? 12 : 0), 5, Math.max(0, length - 18));
-    }
+      ctx.fillRect(gate.x + 18, i === 0 ? wall : edge + 12, 5, Math.max(0, Math.abs(wall - edge) - 18));
+    });
   }
 
   ctx.save();
   ctx.translate(LEFT, game.y);
-  ctx.rotate(Math.max(-0.45, Math.min(0.7, game.velocity / 600)));
+  ctx.rotate(shipAngle(game.velocity));
   ctx.fillStyle = '#edb06f';
   ctx.beginPath();
   ctx.moveTo(-26, 0);
@@ -105,13 +144,7 @@ function paint(ctx, game) {
   ctx.lineTo(-8, 5);
   ctx.fill();
   ctx.fillStyle = '#f7e6bd';
-  ctx.beginPath();
-  ctx.moveTo(-13, -11);
-  ctx.lineTo(17, 0);
-  ctx.lineTo(-13, 11);
-  ctx.lineTo(-8, 0);
-  ctx.closePath();
-  ctx.fill();
+  fillShape(ctx, SHIP);
   ctx.fillStyle = '#638896';
   ctx.fillRect(-3, -3, 8, 6);
   ctx.restore();
@@ -119,7 +152,7 @@ function paint(ctx, game) {
 
 export function setupMoonFlight() {
   setupArcade('moon-flight', {
-    create, step, paint, scoreLabel: 'Очки', target: 8,
+    create, step: stepMoonFlight, paint, scoreLabel: 'Очки', target: 8,
     goal: 'Наберите 8 очков за полет, чтобы получить двойную ставку',
     keys: { ' ': 'lift', ArrowUp: 'lift' },
     touch: () => 'lift',
