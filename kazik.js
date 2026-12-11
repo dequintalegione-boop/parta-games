@@ -14,11 +14,13 @@ import { formatMultiplier, recordBet } from './profile.js';
 import { setDiagnostic } from './diagnostics.js';
 import { setupDuel } from './duel.js';
 import { setupDurak } from './durak.js';
+import { setupCandySlots } from './candy-slots.js';
 import { setupBinaryOptions } from './binary-options.js';
 
 const byId = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const games = {
+  candy: { name: 'Фруктовый каскад' },
   binary: { name: 'Бинарные опционы' },
   blackjack: { name: 'Блэкджек', visual: 'blackjack-visual', action: 'Раздать карты', rules: 'Наберите больше очков, чем дилер, не переходя 21. Дилер берет до 17. Блэкджек платит ×2,5 с возвратом ставки, обычная победа — ×2' },
   poker: { name: 'Покер', visual: 'poker-visual', action: 'Раздать карты', rules: 'Одиночный видеопокер. Выберите карты, которые хотите оставить, и один раз обменяйте остальные. Пара валетов или старше возвращает ставку, более сильные комбинации дают выигрыш' },
@@ -83,6 +85,7 @@ function pickSymbol() {
 
 export function setupKazik(room) {
   const binary = setupBinaryOptions();
+  const candy = setupCandySlots();
   const form = byId('bet-form');
   const stake = byId('bet-amount');
   const shortcuts = stakeControls(stake, () => {
@@ -218,9 +221,10 @@ export function setupKazik(room) {
       panel.querySelector('[data-game=' + name + ']').setAttribute('aria-pressed', name === game);
       if (settings.visual) byId(settings.visual).hidden = name !== game || (name === 'durak' && durakLan());
     }
-    byId('casino-standard').hidden = game === 'binary';
+    byId('casino-standard').hidden = game === 'binary' || game === 'candy';
     binary.show(game === 'binary');
-    if (game === 'binary') {
+    candy.show(game === 'candy');
+    if (game === 'binary' || game === 'candy') {
       networkDurak.render();
       renderBalance();
       return;
@@ -290,7 +294,7 @@ export function setupKazik(room) {
   }
 
   function prepare() {
-    if (game === 'plinko' || game === 'binary' || !testMode || rocket.active || cardBet || (cardTables[game] && game !== 'durak')) return;
+    if (game === 'plinko' || game === 'binary' || game === 'candy' || !testMode || rocket.active || cardBet || (cardTables[game] && game !== 'durak')) return;
     if (!upcoming.has(game)) upcoming.set(game, nextValue(game));
     const value = upcoming.get(game);
     const preview = game === 'slots' ? value.map(({ name }) => name).join(' · ')
@@ -394,7 +398,7 @@ export function setupKazik(room) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (game === 'binary' || busy || rocket.active || cardBet || animations.has(game) || durakLan()) return;
+    if (game === 'binary' || game === 'candy' || busy || rocket.active || cardBet || animations.has(game) || durakLan()) return;
     busy = true;
     const amount = stake.valueAsNumber;
     if (!lan()) say(game === 'plinko' ? 'Шарики падают' : '');

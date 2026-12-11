@@ -1,3 +1,4 @@
+import { MAX_CANDY_STAKE, resolveCandySpin } from './candy-engine.js';
 import { testMode } from './test-state.js';
 import { earlyOptionResult, MAX_OPEN_OPTIONS, OPTION_DURATIONS, OPTION_MARKETS, optionQuote, optionResult, optionWinPayout } from './binary-market.js';
 
@@ -160,6 +161,32 @@ export function sellOption(id, expectedPayout) {
 function checkedBalance(value) {
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('Сумма превышает точность целых чисел в браузере');
   return value;
+}
+
+export function candyBonus() {
+  try { return load().candyBonus ?? null; } catch { return null; }
+}
+
+export function playCandy(stake, expectedBonus) {
+  return update((wallet) => {
+    const bonus = wallet.candyBonus ?? null;
+    if ((bonus?.id ?? null) !== (expectedBonus?.id ?? null) || bonus?.left !== expectedBonus?.left) {
+      throw new Error('В другой вкладке уже сыграли. Проверьте остаток бонусных ходов');
+    }
+    const amount = bonus?.stake ?? stake;
+    if (!bonus) {
+      checkStake(wallet, amount);
+      if (amount > MAX_CANDY_STAKE) throw new Error('Максимум 1 000 000 игровых монет за ход');
+    }
+    const outcome = resolveCandySpin({ stake: amount, free: Boolean(bonus) });
+    wallet.balance = checkedBalance(wallet.balance - (bonus ? 0 : amount) + outcome.payout);
+    const left = Math.min(100, (bonus ? bonus.left - 1 : 0) + outcome.bonusTurns);
+    const total = checkedBalance((bonus?.total ?? 0) + (bonus ? outcome.payout : 0));
+    wallet.candyBonus = left ? {
+      id: bonus?.id ?? crypto.randomUUID(), stake: amount, left, total,
+    } : null;
+    return { ...outcome, stake: amount, free: Boolean(bonus), left, total, bonusEnded: Boolean(bonus) && !left };
+  });
 }
 
 export function playStake(stake, payout) {
